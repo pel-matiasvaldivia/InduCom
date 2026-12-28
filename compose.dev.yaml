@@ -1,0 +1,8 @@
+# Sólo para desarrollo: compila la imagen con el código local.
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+services:
+  web:
+    image: inducom-app:dev
+    build: .
+  worker:
+    image: inducom-app:dev

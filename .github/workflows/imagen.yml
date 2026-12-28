@@ -54,6 +54,8 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Levantar el sistema completo
+        env:
+          APP_IMAGE: inducom-app
         run: |
           ./init-env.sh > /dev/null
           docker compose up -d --no-build --wait --wait-timeout 180
@@ -63,6 +65,8 @@ jobs:
           docker compose ps --status running --services | grep -qx worker
 
       - name: Tests dentro de la imagen
+        env:
+          APP_IMAGE: inducom-app
         run: docker compose exec -T web python manage.py test tests --noinput
 
       - name: Registros si algo falló
@@ -94,6 +98,9 @@ jobs:
         run: |
           docker compose down -v
           docker image rm -f inducom-app:latest $TAGS > /dev/null
+          if docker compose config | grep -q 'build:'; then echo "compose.yaml no debe compilar"; exit 1; fi
+          docker compose pull
+          sed -i 's|^HTTPS_PORT=.*|HTTPS_PORT=127.0.0.1:0|' .env
           ./desplegar.sh "$VERSION"
           ./desplegar.sh "$VERSION"
           gunzip -c respaldos/*.sql.gz | grep -q 'CREATE TABLE public.workshop_serviceorder'

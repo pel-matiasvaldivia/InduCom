@@ -13,7 +13,13 @@ Requiere Docker con Compose v2.
 Crea `.env` con claves aleatorias y muestra el usuario y la contraseña del administrador.
 
 ```bash
-docker compose up -d --build
+docker compose up -d
+```
+
+Usa la imagen que construye y publica GitHub Actions; nada se compila localmente. Para actualizarla: `docker compose pull` y otra vez `docker compose up -d`. Sólo para desarrollar con cambios propios se compila, con:
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 ```
 
 - Sitio y tienda: <http://localhost:8080>

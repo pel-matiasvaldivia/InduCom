@@ -1,9 +1,8 @@
 name: inducom
 
 x-app: &app
-  # En el servidor, desplegar.sh define la imagen publicada; en desarrollo se compila
-  image: ${APP_IMAGE:-inducom-app}:${APP_VERSION:-latest}
-  build: .
+  # La construye y publica GitHub Actions. Para compilar en desarrollo: compose.dev.yaml
+  image: ${APP_IMAGE:-ghcr.io/pel-matiasvaldivia/inducom}:${APP_VERSION:-latest}
   restart: unless-stopped
   environment:
     SECRET_KEY: ${SECRET_KEY:?Ejecutá ./init-env.sh para crear el archivo .env}
