@@ -30,10 +30,10 @@ docker compose -f compose.yaml -f compose.dev.yaml up -d --build
 Para probar con datos ficticios (sólo en una base vacía):
 
 ```bash
-docker compose exec web python manage.py seed_demo --password "ElegiUnaClave"
+docker compose exec web python manage.py seed_demo
 ```
 
-Crea los usuarios `ventas@demo.example`, `contable@demo.example`, `tecnico@demo.example` y `cliente@demo.example`.
+Muestra la contraseña generada (o elegila con `--password`). Crea los usuarios `ventas@demo.example`, `contable@demo.example`, `tecnico@demo.example` y `cliente@demo.example`.
 
 ## Qué incluye
 

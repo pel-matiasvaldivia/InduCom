@@ -144,3 +144,11 @@
     refresh();
   }
 })();
+
+// En pantallas chicas cada fila se muestra como ficha: cada celda lleva el título de su columna
+document.querySelectorAll(".table-wrap table").forEach((table) => {
+  if (!table.tHead || table.tFoot) return;
+  const titles = [...table.tHead.rows[0].cells].map((c) => c.textContent.trim());
+  table.classList.add("fichas");
+  for (const row of table.tBodies[0].rows) [...row.cells].forEach((cell, i) => { cell.dataset.l = titles[i] || ""; });
+});

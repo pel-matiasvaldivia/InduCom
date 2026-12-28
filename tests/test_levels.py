@@ -1,8 +1,11 @@
 """Niveles de usuario: administrativo contable y técnico con su aplicación."""
 
+import io
 import uuid
 from decimal import Decimal
 
+from django.core.management import call_command
+from django.test import TestCase
 from django.urls import reverse
 
 from apps.core.models import Notification, User
@@ -13,6 +16,16 @@ from apps.workshop import services as workshop
 from apps.workshop.models import ServiceLine, ServiceOrder
 
 from .test_flows import Base, png
+
+
+class DemoTests(TestCase):
+    def test_full_demo(self):
+        out = io.StringIO()
+        call_command("seed_demo", stdout=out)
+        password = out.getvalue().split("Contraseña: ")[1].strip()
+        self.assertTrue(self.client.login(username="ventas@demo.example", password=password))
+        self.assertEqual(self.client.get(reverse("panel:billing")).status_code, 200)
+        self.assertTrue(ServiceOrder.objects.filter(status="entregada").exists())
 
 
 class AccountingTests(Base):

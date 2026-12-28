@@ -319,7 +319,7 @@ def manifest(request):
         "id": "/taller/", "name": "Inducom Taller", "short_name": "Taller", "lang": "es-AR",
         "description": "Ingreso y mantenimiento de equipos.",
         "start_url": reverse("taller:home"), "scope": "/", "display": "standalone",
-        "background_color": "#13262e", "theme_color": "#13262e",
+        "background_color": "#151517", "theme_color": "#151517",
         "icons": [
             {"src": static(icon("192")), "sizes": "192x192", "type": "image/png"},
             {"src": static(icon("512")), "sizes": "512x512", "type": "image/png"},
@@ -330,8 +330,7 @@ def manifest(request):
 
 
 SHELL = ["css/app.css", "css/taller.css", "js/app.js", "js/taller.js", "js/jsQR.js", "img/favicon.svg",
-         "fonts/barlow-latin-400-normal.woff2", "fonts/barlow-latin-600-normal.woff2",
-         "fonts/barlow-condensed-latin-700-normal.woff2"]
+         "fonts/red-hat-text.woff2", "fonts/red-hat-display.woff2"]
 
 
 @never_cache

@@ -5,7 +5,7 @@
 <title>{% block title %}{{ company.name }}{% endblock %}</title>
 <meta name="description" content="{% block description %}Venta, reparación y mantenimiento de equipos y herramientas para frigoríficos.{% endblock %}">
 {% block robots %}{% endblock %}<link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
-<link rel="stylesheet" href="{% static 'css/app.css' %}"><link rel="stylesheet" href="{% static 'css/site.css' %}">
+<meta name="theme-color" content="#ffffff"><link rel="preload" href="{% static 'fonts/red-hat-text.woff2' %}" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{% static 'css/app.css' %}"><link rel="stylesheet" href="{% static 'css/site.css' %}">
 </head>
 <body>
 <a class="skip" href="#contenido">Ir al contenido</a>
@@ -14,17 +14,17 @@
 <button class="menu-btn" data-toggle="menu" aria-expanded="false" aria-controls="menu">Menú</button>
 <nav id="menu" aria-label="Principal">
 <a href="{% url 'shop' %}">Tienda</a><a href="{% url 'home' %}#taller">Taller</a><a href="{% url 'home' %}#trazabilidad">Trazabilidad</a><a href="{% url 'home' %}#contacto">Contacto</a>
-<a href="{% url 'cart' %}">Carrito{% if cart_count %}<span class="count">{{ cart_count }}</span>{% endif %}</a>
-{% if user.is_authenticated %}{% if user.is_team %}<a href="{% url 'panel:dashboard' %}">{% if user.role == "tecnico" %}App del taller{% else %}Panel{% endif %}</a>{% else %}<a href="{% url 'portal_home' %}">Mi cuenta{% if unread_count %}<span class="count">{{ unread_count }}</span>{% endif %}</a>{% endif %}
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Salir</button></form>{% else %}<a href="{% url 'login' %}">Ingresar</a>{% endif %}
+<a href="{% url 'cart' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.3 11h10.4L20.5 7.5H6.2"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="17" cy="19.5" r="1.4"/></svg>Carrito{% if cart_count %}<span class="count">{{ cart_count }}</span>{% endif %}</a>
+{% if user.is_authenticated %}{% if user.is_team %}<a class="enter" href="{% url 'panel:dashboard' %}">{% if user.role == "tecnico" %}App del taller{% else %}Panel{% endif %}</a>{% else %}<a class="enter" href="{% url 'portal_home' %}">Mi cuenta{% if unread_count %}<span class="count">{{ unread_count }}</span>{% endif %}</a>{% endif %}
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Salir</button></form>{% else %}<a class="enter" href="{% url 'login' %}">Ingresar</a>{% endif %}
 </nav></div></header>
 {% block subnav %}{% endblock %}
 {% if messages %}<div class="wrap flash">{% include "includes/messages.html" %}</div>{% endif %}
 <main id="contenido">{% block content %}{% endblock %}</main>
 <footer class="foot"><div class="wrap">
-<div><strong>{{ company.legal_name|default:company.name }}</strong>{% if company.cuit %}<br>CUIT {{ company.cuit }}{% endif %}{% if company.address %}<br>{{ company.address }}{% endif %}</div>
+<div><a class="logo" href="{% url 'home' %}"><i></i>{{ company.name }}</a><strong>{{ company.legal_name|default:company.name }}</strong>{% if company.cuit %}<br>CUIT {{ company.cuit }}{% endif %}{% if company.address %}<br>{{ company.address }}{% endif %}</div>
 <div>{% if company.phone %}<a href="tel:{{ company.phone }}">{{ company.phone }}</a><br>{% endif %}{% if company.email %}<a href="mailto:{{ company.email }}">{{ company.email }}</a>{% endif %}</div>
-<div><a href="{% url 'shop' %}">Tienda</a> · <a href="{% url 'login' %}">Portal de clientes</a> · <a href="{% url 'home' %}#contacto">Contacto</a></div>
+<nav aria-label="Pie de página"><a href="{% url 'shop' %}">Tienda</a><a href="{% url 'portal_home' %}">Portal de clientes</a><a href="{% url 'home' %}#contacto">Contacto</a></nav>
 </div></footer>
 <script src="{% static 'js/app.js' %}" defer></script>
 </body></html>

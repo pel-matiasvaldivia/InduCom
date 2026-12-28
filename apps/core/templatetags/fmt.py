@@ -32,11 +32,11 @@ TONES = {
     "ok": {"operativo", "disponible", "aprobada", "aprobado", "lista", "entregada", "entregado", "al_dia",
            "confirmado", "enviado_mail", "cerrada", "pagado"},
     "warn": {"en_taller", "espera_aprobacion", "espera_repuestos", "proximo", "reservado", "pendiente",
-             "parcial", "nueva", "solicitada"},
+             "parcial", "nueva", "solicitada", "alta"},
     "bad": {"vencido", "vencida", "baja", "fuera_servicio", "rechazado", "cancelada", "cancelado",
             "incidencia", "fallido", "urgente"},
     "info": {"ingresada", "diagnostico", "en_reparacion", "preparacion", "despachado", "en_transito",
-             "enviado", "contactada", "alta"},
+             "enviado", "contactada"},
 }
 
 

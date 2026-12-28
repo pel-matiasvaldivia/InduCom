@@ -3,7 +3,7 @@
 <title>{% block title %}Panel{% endblock %} | {{ company.name }}</title><link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
 <link rel="stylesheet" href="{% static 'css/app.css' %}"><link rel="stylesheet" href="{% static 'css/panel.css' %}"></head>
 <body class="panel"><a class="skip" href="#contenido">Ir al contenido</a><div class="shell">
-<nav class="side" id="side" aria-label="Panel"><a class="logo" href="{% url 'panel:dashboard' %}">{{ company.name }}</a>
+<nav class="side" id="side" aria-label="Panel"><a class="logo" href="{% url 'panel:dashboard' %}"><i></i>{{ company.name }}</a>
 {% if user.role != "contable" %}<a class="item" href="{% url 'panel:dashboard' %}"{% if request.resolver_match.url_name == "dashboard" %} aria-current="page"{% endif %}>Inicio</a>{% endif %}
 {% for title, links in nav_groups %}<h2>{{ title }}</h2>{% for url, label, on in links %}<a class="item" href="{{ url }}"{% if on %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}{% endfor %}</nav>
 <div><header class="bar"><button class="btn alt sm side-toggle" data-toggle="side" aria-controls="side" aria-expanded="false">Menú</button>

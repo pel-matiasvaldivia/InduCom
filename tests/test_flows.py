@@ -51,7 +51,7 @@ def png():
 class Base(TestCase):
     @classmethod
     def setUpTestData(cls):
-        call_command("seed_demo", password=PASSWORD, stdout=io.StringIO())
+        call_command("seed_demo", password=PASSWORD, basica=True, stdout=io.StringIO())
         cls.admin = User.objects.create_superuser("admin@demo.example", PASSWORD)
         cls.seller = User.objects.get(email="ventas@demo.example")
         cls.tech = User.objects.get(email="tecnico@demo.example")

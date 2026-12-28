@@ -1,56 +1,59 @@
 {% extends "base.html" %}{% load static %}
 {% block title %}{{ company.name }} | Equipos y herramientas para frigoríficos{% endblock %}
 {% block content %}
-<section class="hero"><div class="wrap">
-<div><h1>Que la línea no pare.</h1>
+<section class="hero"><div class="slash"></div><div class="photo"><img src="{% static 'img/taller.jpg' %}" width="960" height="540" alt="Taller de Inducom con sierras sinfín en reparación" fetchpriority="high"></div>
+<div class="wrap"><div class="say"><h1>Que la línea no pare.</h1>
 <p class="lead">Vendemos, reparamos y mantenemos equipos y herramientas para frigoríficos. Cada uno con código propio, historial completo y plan de mantenimiento.</p>
-<div class="row"><a class="btn" href="{% url 'shop' %}">Ver equipos en venta</a><a class="btn alt" href="?motivo=reparacion#contacto">Pedir una reparación</a></div></div>
-<div class="hero-plate" role="img" aria-label="Ejemplo de placa de identificación con el historial de un equipo">
-<div class="plate"><div class="plate-top"><div><div class="plate-code">IND-000128</div><p class="plate-name">Sierra de canal neumática</p></div>
-<svg viewBox="0 0 21 21" width="92" height="92" shape-rendering="crispEdges" style="background:#fff;padding:5px;border-radius:3px;flex:none"><path fill="#13262e" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z"/><path fill="#fff" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z"/><path fill="#13262e" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM8 0h2v2H8zM11 1h2v1h-2zM9 3h1v3H9zM11 4h2v1h-2zM8 7h1v2H8zM0 8h2v1H0zM3 9h3v1H3zM1 11h1v2H1zM4 12h3v1H4zM8 10h2v1H8zM11 7h1v3h-1zM13 8h3v1h-3zM18 8h1v2h-1zM20 9h1v3h-1zM15 11h2v2h-2zM12 12h2v1h-2zM9 13h1v2H9zM8 16h2v1H8zM11 15h1v3h-1zM13 14h1v1h-1zM15 15h3v1h-3zM19 14h1v2h-1zM14 17h1v2h-1zM17 18h2v2h-2zM9 19h3v1H9zM20 18h1v1h-1zM12 20h2v1h-2z"/></svg></div>
-<dl><div><dt>Estado</dt><dd>Operativo</dd></div><div><dt>Plan</dt><dd>Cada 90 días</dd></div><div><dt>Próximo service</dt><dd>En 12 días</dd></div></dl></div>
-<ol class="log"><li class="next"><strong>Aviso de mantenimiento</strong><time>Lo reciben la planta y el taller</time></li><li><strong>Reparación entregada</strong><time>Informe y fotos disponibles</time></li><li><strong>Venta y alta del equipo</strong><time>Garantía y plan asignados</time></li></ol></div>
-</div></section>
+<div class="row"><a class="btn" href="{% url 'shop' %}">Ver equipos en venta</a><a class="btn alt" href="?motivo=reparacion#contacto">Pedir una reparación</a></div></div></div></section>
+<div class="wrap"><nav class="ways" aria-label="Qué necesitás">
+<a href="{% url 'shop' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/></svg><strong>Comprar</strong><span>Nuevos y reacondicionados, con garantía</span></a>
+<a href="?motivo=reparacion#contacto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5a4.5 4.5 0 0 1 5.8-1.2l-3 3 .4 2 2 .4 1.3-1.3a4.5 4.5 0 0 1-6.3 4.700L8 20.500a2.1 2.1 0 0 1-3-3l6.6-6.600a4.5 4.5 0 0 1 2.9-4.400z"/></svg><strong>Reparar</strong><span>Presupuesto antes de empezar</span></a>
+<a href="?motivo=mantenimiento#contacto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4M9 15.300l2 2 4-4"/></svg><strong>Mantener</strong><span>Plan con avisos antes de cada service</span></a>
+<a href="{% url 'portal_equipment' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 13v3"/></svg><strong>Seguir mi equipo</strong><span>Estado, historial e informes</span></a></nav></div>
 
 <section class="section" id="equipos"><div class="wrap">
 <div class="head"><div><h2>Equipos nuevos y reacondicionados</h2></div><a href="{% url 'shop' %}">Ver toda la tienda</a></div>
-{% if categories %}<div class="rubros">{% for c in categories %}<a href="{% url 'shop_category' c.slug %}">{{ c.name }}</a>{% endfor %}</div>{% endif %}
+{% if categories %}<nav class="kinds" aria-label="Rubros">{% for c in categories %}<a href="{% url 'shop_category' c.slug %}">{% include "includes/drawing.html" with icon=c.icon %}{{ c.name }}</a>{% endfor %}</nav>{% endif %}
 {% if featured %}<div class="products">{% for p in featured %}{% include "includes/product_card.html" %}{% endfor %}</div>
 {% else %}<p>Estamos cargando el catálogo. <a href="#contacto">Contanos qué equipo necesitás</a> y te cotizamos.</p>{% endif %}
 </div></section>
 
 <section class="section steel" id="taller"><div class="wrap">
-<div class="split shop-photo"><div><h2>Taller de reparación y afilado</h2>
+<h2>Taller de reparación y afilado</h2>
 <p class="intro">Seguís cada paso desde tu cuenta. No empezamos una reparación con costo sin que apruebes el presupuesto.</p>
-<div class="row"><a class="btn" href="?motivo=reparacion#contacto">Pedir una reparación</a><a class="btn alt" href="?motivo=afilado#contacto">Consultar por afilado</a></div></div>
-<img src="{% static 'img/taller.jpg' %}" width="960" height="540" alt="Taller de Inducom con sierras sinfín en reparación" loading="lazy"></div>
 <ol class="steps">
 <li><strong>Ingreso</strong><p>Identificamos el equipo y registramos la falla y los accesorios.</p></li>
 <li><strong>Diagnóstico</strong><p>Lo revisamos y definimos repuestos y trabajo.</p></li>
 <li><strong>Presupuesto</strong><p>Te llega por correo y lo aprobás en línea.</p></li>
 <li><strong>Reparación</strong><p>Documentamos el trabajo con fotos y detalle.</p></li>
 <li><strong>Entrega</strong><p>Coordinamos retiro o envío, con seguimiento.</p></li>
-</ol></div></section>
+</ol>
+<div class="row"><a class="btn" href="?motivo=reparacion#contacto">Pedir una reparación</a><a class="btn alt" href="?motivo=afilado#contacto">Consultar por afilado</a></div></div></section>
 
 <section class="section" id="rubros"><div class="wrap">
 <h2>También equipamos carnicerías y panaderías</h2>
-<div class="split lines-list"><div><h3>Maquinaria para carnicerías</h3><p>Sierras, picadoras, cutters, mezcladoras, cortadoras, embutidoras, envasadoras, cuchillos y chairas.</p></div>
+<div class="trades"><div><h3>Maquinaria para carnicerías</h3><p>Sierras, picadoras, cutters, mezcladoras, cortadoras, embutidoras, envasadoras, cuchillos y chairas.</p></div>
 <div><h3>Maquinaria para panaderías</h3><p>Hornos rotativos, amasadoras, batidoras, sobadoras, trinchadoras, laminadoras y medialuneras.</p></div></div>
 </div></section>
 
-<section class="section steel" id="trazabilidad"><div class="wrap split">
+<section class="section dark" id="trazabilidad"><div class="wrap split mid">
 <div><h2>Cada herramienta tiene identidad</h2>
-<p class="intro" style="margin-bottom:22px">Escaneás el código QR de la placa y sabés qué equipo es y cómo está su mantenimiento. Con tu cuenta ves todo lo demás.</p>
-<a class="btn" href="?motivo=mantenimiento#contacto">Consultar por un plan</a></div>
+<p class="intro">Escaneás el código QR de la placa y sabés qué equipo es y cómo está su mantenimiento. Con tu cuenta ves todo lo demás.</p>
 <dl><dt>Historial de cada equipo</dt><dd>Reparaciones, mantenimientos y envíos en una sola línea de tiempo.</dd>
 <dt>Avisos antes del vencimiento</dt><dd>La planta y el taller reciben el aviso para programar el service.</dd>
 <dt>Soportes del trabajo realizado</dt><dd>Informes, fotos y órdenes de servicio descargables en PDF.</dd>
 <dt>Envíos rastreables</dt><dd>Sabés dónde está el equipo cuando va al taller y cuando vuelve.</dd></dl>
+<p style="margin:30px 0 0"><a class="btn" href="?motivo=mantenimiento#contacto">Consultar por un plan</a></p></div>
+<div class="sample" role="img" aria-label="Ejemplo de placa de identificación con el historial de un equipo">
+<div class="plate"><div class="plate-top"><div><div class="plate-code">IND-000128</div><p class="plate-name">Sierra de canal neumática</p></div>
+<svg viewBox="0 0 21 21" width="92" height="92" shape-rendering="crispEdges" style="background:#fff;padding:5px;border-radius:3px;flex:none"><path fill="#151517" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z"/><path fill="#fff" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z"/><path fill="#151517" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM8 0h2v2H8zM11 1h2v1h-2zM9 3h1v3H9zM11 4h2v1h-2zM8 7h1v2H8zM0 8h2v1H0zM3 9h3v1H3zM1 11h1v2H1zM4 12h3v1H4zM8 10h2v1H8zM11 7h1v3h-1zM13 8h3v1h-3zM18 8h1v2h-1zM20 9h1v3h-1zM15 11h2v2h-2zM12 12h2v1h-2zM9 13h1v2H9zM8 16h2v1H8zM11 15h1v3h-1zM13 14h1v1h-1zM15 15h3v1h-3zM19 14h1v2h-1zM14 17h1v2h-1zM17 18h2v2h-2zM9 19h3v1H9zM20 18h1v1h-1zM12 20h2v1h-2z"/></svg></div>
+<dl><div><dt>Estado</dt><dd>Operativo</dd></div><div><dt>Plan</dt><dd>Cada 90 días</dd></div><div><dt>Próximo service</dt><dd>En 12 días</dd></div></dl></div>
+<ol class="log"><li class="next"><strong>Aviso de mantenimiento</strong><time>Lo reciben la planta y el taller</time></li><li><strong>Reparación entregada</strong><time>Informe y fotos disponibles</time></li><li><strong>Venta y alta del equipo</strong><time>Garantía y plan asignados</time></li></ol></div>
 </div></section>
 
-<section class="section" id="contacto"><div class="wrap split">
+<section class="section reach" id="contacto"><div class="wrap split">
 <div><h2>Contanos qué necesitás</h2><p class="intro">Un equipo, una reparación urgente o un plan de mantenimiento para toda la planta.</p>
-<dl class="contact-data">{% if company.phone %}<dt>Teléfono</dt><dd><a href="tel:{{ company.phone }}">{{ company.phone }}</a></dd>{% endif %}{% if company.whatsapp %}<dt>WhatsApp</dt><dd><a href="https://wa.me/{{ company.whatsapp }}" rel="noopener">Escribinos</a></dd>{% endif %}{% if company.email %}<dt>Correo</dt><dd><a href="mailto:{{ company.email }}">{{ company.email }}</a></dd>{% endif %}{% if company.address %}<dt>Taller</dt><dd>{{ company.address }}</dd>{% endif %}{% if company.hours %}<dt>Horario</dt><dd>{{ company.hours }}</dd>{% endif %}</dl></div>
+<dl class="contact-data">{% if company.phone %}<dt>Teléfono</dt><dd><a href="tel:{{ company.phone }}">{{ company.phone }}</a></dd>{% endif %}{% if company.whatsapp %}<dt>WhatsApp</dt><dd><a href="https://wa.me/{{ company.whatsapp }}" rel="noopener">Escribinos por WhatsApp</a></dd>{% endif %}{% if company.email %}<dt>Correo</dt><dd><a href="mailto:{{ company.email }}">{{ company.email }}</a></dd>{% endif %}{% if company.address %}<dt>Taller</dt><dd>{{ company.address }}</dd>{% endif %}{% if company.hours %}<dt>Horario</dt><dd>{{ company.hours }}</dd>{% endif %}</dl></div>
 <form class="panel-card stack" method="post" action="{% url 'home' %}#contacto">{% csrf_token %}
 <div class="fields">{% for field in form %}{% if field.name != "website" %}{% include "includes/field.html" %}{% endif %}{% endfor %}</div>
 <div class="hp" aria-hidden="true">{{ form.website }}</div><button class="btn">Enviar consulta</button></form>

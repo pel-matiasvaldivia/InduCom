@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
+from django.utils.crypto import get_random_string
 
 from apps.catalog.models import Brand, Category, Product, StockMovement
 from apps.catalog.services import move_stock
@@ -11,9 +12,12 @@ from apps.core.models import User
 from apps.customers.models import Contact, Customer, Site
 from apps.equipment.models import Equipment, EquipmentEvent, MaintenancePlan, PlanTask
 from apps.equipment.services import add_event, sync_schedules
-from apps.shipping.models import Carrier
+from apps.sales import services as sales
+from apps.sales.models import Invoice, Order, Payment
+from apps.shipping import services as shipping
+from apps.shipping.models import Carrier, Shipment
 from apps.workshop import services as workshop
-from apps.workshop.models import Quote, QuoteLine, ServiceOrder
+from apps.workshop.models import Quote, QuoteLine, ServiceLine, ServiceOrder
 
 CATEGORIES = [
     ("Sierras", "Corte de canales, cuartos y hueso", "sierra"),
@@ -51,10 +55,12 @@ class Command(BaseCommand):
     help = "Carga datos de demostración (sólo en una base sin clientes ni productos)."
 
     def add_arguments(self, parser):
-        parser.add_argument("--password", required=True, help="Contraseña para los usuarios de demostración")
+        parser.add_argument("--password", help="Contraseña para los usuarios de demostración (si falta, se genera)")
+        parser.add_argument("--basica", action="store_true", help="Sin ventas ni trabajos terminados")
 
     @transaction.atomic
-    def handle(self, *args, password, **options):
+    def handle(self, *args, password=None, basica=False, **options):
+        password = password or get_random_string(14)
         if Customer.objects.exists() or Product.objects.exists():
             raise CommandError("La base ya tiene datos: no se cargó la demostración.")
         today = timezone.localdate()
@@ -147,4 +153,53 @@ class Command(BaseCommand):
         workshop.create_order(ServiceOrder(
             equipment=owned[1], reported_issue="Vibra al arrancar.", kind=ServiceOrder.Kind.REPAIR,
         ), status=ServiceOrder.Status.REQUESTED)
+        if not basica:
+            self._activity(customer, products, owned[2], seller, tech, brand, plan)
         self.stdout.write("Demostración cargada. Usuarios: ventas@, contable@, tecnico@ y cliente@demo.example")
+        self.stdout.write(f"Contraseña: {password}")
+
+    def _activity(self, customer, products, unit, seller, tech, brand, plan):
+        """Ventas, cobros, envíos y un service terminado, para ver las pantallas con contenido."""
+        today = timezone.localdate()
+        other = Customer.objects.create(
+            name="Carnes Demo S.R.L.", cuit="30-00000001-0", email="planta@demo.example", phone="000 000-0001",
+            address="Calle Demo 100", city="Otra localidad demo", province="Córdoba", seller=seller,
+        )
+        first = sales.place_cart_order(Order(customer=customer), [(products["DEMO-R-101"], 4), (products["DEMO-R-104"], 1)], seller)
+        sales.register_invoice(first, Invoice(kind="fa", number="0001-00000101", amount=first.total), seller)
+        sales.register_payment(first, Payment(amount=first.total, method="transferencia"), seller)
+        shipment = shipping.create_shipment(Shipment(
+            customer=customer, order=first, carrier=Carrier.objects.get(), tracking_number="DEMO-0001",
+            address=customer.address, packages=2,
+        ), seller)
+        shipping.add_event(shipment, Shipment.Status.DISPATCHED, "Taller", "", seller)
+        shipping.add_event(shipment, Shipment.Status.TRANSIT, "Centro de distribución", "", seller)
+        second = sales.place_cart_order(Order(customer=other), [(products["DEMO-CC-03"], 1)], seller)
+        sales.register_payment(second, Payment(amount=Decimal("1500000"), method="transferencia"), seller)
+
+        done = workshop.create_order(ServiceOrder(
+            equipment=unit, kind=ServiceOrder.Kind.PREVENTIVE, reported_issue="Mantenimiento programado.", technician=tech,
+        ), tech)
+        done.diagnosis = "Desgaste normal. Rodillo y cuchilla en condiciones."
+        done.work_done = "Limpieza, lubricación, afilado de cuchilla y prueba en banco."
+        done.save()
+        done.tasks.update(done=True)
+        workshop.add_line(done, ServiceLine(
+            product=products["DEMO-R-103"], kind="repuesto", description="Rodamiento sellado", quantity=1,
+            unit_price=products["DEMO-R-103"].price,
+        ), tech)
+        workshop.add_line(done, ServiceLine(
+            kind="mano_obra", description="Mano de obra", quantity=2, unit_price=Decimal("45000"),
+        ), tech)
+        workshop.change_status(done, ServiceOrder.Status.DELIVERED, tech)
+
+        press = Equipment.objects.create(
+            name="Prensa de panceta", serial_number="DEMO-C-4", brand=brand, customer=other, maintenance_plan=plan, acquired_on=today,
+        )
+        add_event(press, EquipmentEvent.Kind.CREATED, "Equipo registrado")
+        sync_schedules(press)
+        repair = workshop.create_order(ServiceOrder(
+            equipment=press, reported_issue="Pérdida de aceite en el cilindro.", technician=tech,
+            promised_for=today + timedelta(days=3),
+        ), tech)
+        workshop.change_status(repair, ServiceOrder.Status.DIAGNOSIS, tech)

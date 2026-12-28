@@ -1,7 +1,7 @@
 {% load static %}<!doctype html>
 <html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <title>{% block title %}Taller{% endblock %} | {{ company.name }}</title>
-<link rel="manifest" href="{% url 'taller:manifest' %}"><meta name="theme-color" content="#13262e">
+<link rel="manifest" href="{% url 'taller:manifest' %}"><meta name="theme-color" content="#151517">
 <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml"><link rel="apple-touch-icon" href="{% static 'img/taller-180.png' %}">
 <link rel="stylesheet" href="{% static 'css/app.css' %}"><link rel="stylesheet" href="{% static 'css/taller.css' %}"></head>
 <body data-user="{{ user.pk|default:'' }}" data-sw="{% url 'taller:sw' %}" data-datos="{% url 'taller:data' %}" data-jsqr="{% static 'js/jsQR.js' %}">
