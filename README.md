@@ -119,6 +119,8 @@ Completá en `.env` la dirección del sitio (el bloque de arriba) y después:
 
 Si la descarga da `denied` o `unauthorized`, la imagen está privada: hacela pública en GitHub (perfil > **Packages** > `inducom` > **Package settings**) o ingresá en el VPS con `docker login ghcr.io` y un token con permiso `read:packages`.
 
+**Detrás de un túnel de Cloudflare**, usá en `.env` el bloque correspondiente de `.env.example` y apuntá el túnel a `http://localhost:8080`. Los puertos quedan sólo en `127.0.0.1`: es necesario, porque con `TRUSTED_PROXIES` se confía en la IP que informa el túnel.
+
 **Actualizar a mano**, en el VPS:
 
 ```bash

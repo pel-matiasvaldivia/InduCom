@@ -40,6 +40,7 @@ if ! docker compose up -d --no-build --remove-orphans --wait --wait-timeout 180;
 fi
 save APP_IMAGE "$APP_IMAGE"
 save APP_VERSION "$VERSION"
-docker compose exec -T proxy caddy reload --config /etc/caddy/Caddyfile
+# Se recrea para que tome el Caddyfile nuevo
+docker compose up -d --no-build --no-deps --force-recreate proxy
 docker image prune -f > /dev/null
 echo "Listo: $APP_IMAGE:$VERSION"

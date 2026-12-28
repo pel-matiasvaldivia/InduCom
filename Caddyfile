@@ -1,4 +1,16 @@
+{
+	servers {
+		# Detrás de un túnel, de estas direcciones se acepta la IP real del visitante
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+		client_ip_headers Cf-Connecting-Ip X-Forwarded-For
+	}
+}
+
 {$SITE_ADDRESS::80} {
+	# El túnel avisa si el visitante entró sin HTTPS
+	@sin_https header X-Forwarded-Proto http
+	redir @sin_https https://{host}{uri} 308
+
 	encode zstd gzip
 
 	request_body {
@@ -15,6 +27,8 @@
 	}
 
 	handle {
-		reverse_proxy web:8000
+		reverse_proxy web:8000 {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 }
