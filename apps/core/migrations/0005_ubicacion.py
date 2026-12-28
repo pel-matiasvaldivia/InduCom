@@ -8,7 +8,7 @@ def fill(apps, schema_editor):
     """Ubicación publicada en Google, para instalaciones que ya existen."""
     from apps.core.management.commands.bootstrap import COMPANY
 
-    names = ("location", "latitude", "longitude", "google_url", "google_place")
+    names = ("location", "latitude", "longitude", "google_url", "google_place", "google_rating")
     apps.get_model("core", "Company").objects.filter(pk=1, location="").update(**{n: COMPANY[n] for n in names})
 
 
@@ -72,7 +72,7 @@ class Migration(migrations.Migration):
             field=models.DecimalField(
                 blank=True,
                 decimal_places=1,
-                help_text="Copiala de tu ficha; se muestra sólo si también cargás la cantidad de reseñas.",
+                help_text="Copiala de tu ficha: no se actualiza sola.",
                 max_digits=2,
                 null=True,
                 validators=[

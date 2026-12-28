@@ -11,8 +11,9 @@ COMPANY = {
     "whatsapp": "5492616510200",
     "address": "J. A. Maza (Norte) 3536, local 8, Maipú, Mendoza",
     "location": "https://maps.app.goo.gl/qXuMQ4xGdBJquAXb8",
-    "latitude": -32.948898,
-    "longitude": -68.759692,
+    "latitude": -32.9440636,
+    "longitude": -68.7846397,
+    "google_rating": "4.9",  # al 28/12/2026
     "google_url": "https://maps.app.goo.gl/qXuMQ4xGdBJquAXb8",
     "google_place": "INDUCOM Equipamientos y Taller De Maquinarias Alimenticias, J. A. Maza 3536, Maipú, Mendoza",
     "hours": "Lunes a viernes de 8:30 a 17:00, sábados de 8:30 a 12:30",

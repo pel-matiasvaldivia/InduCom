@@ -108,7 +108,7 @@ class Company(Located):
     google_rating = models.DecimalField(
         "calificación en Google", max_digits=2, decimal_places=1, null=True, blank=True,
         validators=[MinValueValidator(1), MaxValueValidator(5)],
-        help_text="Copiala de tu ficha; se muestra sólo si también cargás la cantidad de reseñas.",
+        help_text="Copiala de tu ficha: no se actualiza sola.",
     )
     google_reviews = models.PositiveIntegerField("cantidad de reseñas en Google", null=True, blank=True)
     freight_base = models.DecimalField(
