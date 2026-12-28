@@ -11,4 +11,5 @@
 <label class="check"><input type="checkbox" name="stock" value="1"{% if in_stock %} checked{% endif %}> Sólo disponibles</label>
 <button class="btn alt">Aplicar</button></form></aside>
 <div>{% if page.object_list %}<div class="products">{% for p in page %}{% include "includes/product_card.html" %}{% endfor %}</div>{% include "includes/pager.html" %}
+{% elif not categories %}{% if request.user.is_team %}<p>Todavía no hay productos publicados. <a href="{% url 'panel:product_create' %}">Cargar el primero</a></p>{% else %}<p>Estamos cargando el catálogo. <a href="{% url 'home' %}#contacto">Contanos qué buscás</a> y te asesoramos.</p>{% endif %}
 {% else %}<p>No encontramos productos con esos filtros. <a href="{% url 'shop' %}">Ver todos</a> o <a href="{% url 'home' %}#contacto">consultanos</a>.</p>{% endif %}</div></div></div>{% endblock %}

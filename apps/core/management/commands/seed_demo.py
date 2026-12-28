@@ -70,7 +70,7 @@ class Command(BaseCommand):
         User.objects.create_user("contable@demo.example", password, first_name="Carla", last_name="Demo", role=User.Role.ACCOUNTING)
 
         categories = {
-            name: Category.objects.create(name=name, description=text, icon=icon, position=i)
+            name: Category.objects.update_or_create(name=name, defaults={"description": text, "icon": icon, "position": i})[0]
             for i, (name, text, icon) in enumerate(CATEGORIES)
         }
         brand = Brand.objects.create(name="Marca demo")

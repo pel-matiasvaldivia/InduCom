@@ -208,12 +208,29 @@ def customer_child(request, pk, kind, child=None):
 @team()
 def product_detail(request, pk):
     product = get_object_or_404(Product.objects.with_available().select_related("category", "brand", "maintenance_plan"), pk=pk)
+    missing = [text for ok, text in (
+        (product.cover, "Falta una foto. Sin foto se muestra un dibujo."),
+        (product.price is not None, "Falta el precio. Sin precio figura «Consultar precio» y no se puede agregar al carrito."),
+        (product.available > 0, "Falta stock. Registrá las unidades con su número de serie: hasta entonces figura «Sin stock»."
+         if product.serialized else "Falta stock. Registrá un ingreso: hasta entonces figura «Sin stock»."),
+        (product.active, "El producto está inactivo: activalo desde Editar."),
+    ) if not ok]
     return render(request, "panel/product.html", {
-        "product": product,
+        "product": product, "missing": missing,
         "units": product.units.select_related("customer")[:100],
         "movements": product.movements.select_related("user")[:30],
         "stock_form": forms.StockForm(), "units_form": forms.UnitsForm(), "images_form": forms.ProductImagesForm(),
     })
+
+
+@team()
+@require_POST
+def product_publish(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    product.published = product.active = True
+    product.save(update_fields=["published", "active"])
+    messages.success(request, "Producto publicado en la tienda.")
+    return redirect("panel:product_detail", pk)
 
 
 @team()

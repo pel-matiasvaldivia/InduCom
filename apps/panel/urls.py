@@ -32,6 +32,7 @@ urlpatterns = [
     path("productos/<int:pk>/", views.product_detail, name="product_detail"),
     path("productos/<int:pk>/stock/", views.product_stock, name="product_stock"),
     path("productos/<int:pk>/unidades/", views.product_units, name="product_units"),
+    path("productos/<int:pk>/publicar/", views.product_publish, name="product_publish"),
     path("productos/<int:pk>/fotos/", views.product_images, name="product_images"),
     path("equipos/etiquetas/", views.equipment_labels, name="equipment_labels"),
     path("equipos/<int:pk>/", views.equipment_detail, name="equipment_detail"),

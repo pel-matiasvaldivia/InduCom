@@ -33,7 +33,13 @@ Para probar con datos ficticios (sólo en una base vacía):
 docker compose exec web python manage.py seed_demo
 ```
 
-Muestra la contraseña generada (o elegila con `--password`). Crea los usuarios `ventas@demo.example`, `contable@demo.example`, `tecnico@demo.example` y `cliente@demo.example`.
+Para ver sólo la tienda con fotos, sin usuarios ni clientes ficticios, hay cuatro productos de ejemplo que después se pueden quitar con `--borrar`:
+
+```bash
+docker compose exec web python manage.py ejemplos_tienda
+```
+
+La contraseña de los usuarios la muestra `seed_demo` (o elegila con `--password`). Crea los usuarios `ventas@demo.example`, `contable@demo.example`, `tecnico@demo.example` y `cliente@demo.example`.
 
 ## Qué incluye
 
