@@ -85,6 +85,23 @@ jobs:
           echo "$TAGS" | while read -r tag; do docker push "$tag"; done
           { echo "Imágenes publicadas:"; echo '```'; echo "$TAGS"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+      # Hace lo mismo que el VPS: descarga lo publicado, instala, actualiza y rechaza una versión inexistente
+      - name: Probar el despliegue sin compilar
+        if: github.event_name != 'pull_request' && (github.ref_name == github.event.repository.default_branch || github.ref_type == 'tag')
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          docker compose down -v
+          docker image rm -f inducom-app:latest $TAGS > /dev/null
+          ./desplegar.sh "$VERSION"
+          ./desplegar.sh "$VERSION"
+          gunzip -c respaldos/*.sql.gz | grep -q 'CREATE TABLE public.workshop_serviceorder'
+          if ./desplegar.sh no-existe; then exit 1; fi
+          grep -qx "APP_VERSION=$VERSION" .env
+          curl -fsS http://localhost:8080/healthz/
+          docker compose ps --format '{{.Service}} {{.Image}} {{.Status}}'
+
   # Sólo si se activó el despliegue automático (variable DESPLIEGUE_AUTOMATICO = si)
   desplegar:
     needs: imagen

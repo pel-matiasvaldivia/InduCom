@@ -122,10 +122,10 @@ Si la descarga da `denied` o `unauthorized`, la imagen está privada: hacela pú
 **Actualizar a mano**, en el VPS:
 
 ```bash
-git pull && ./desplegar.sh
+git fetch --depth 1 origin && git reset --hard FETCH_HEAD && ./desplegar.sh
 ```
 
-Antes de actualizar guarda la base en `respaldos/` (conserva los últimos 10). Para volver a una versión anterior, indicá su etiqueta: `./desplegar.sh sha-abc1234`. Eso cambia el programa, no deshace cambios de la base; para eso está el respaldo.
+Esto reemplaza `compose.yaml` y `Caddyfile` por los del repositorio; `.env` y los respaldos no se tocan. Antes de actualizar guarda la base en `respaldos/` (conserva los últimos 10). Para volver a una versión anterior, indicá su etiqueta: `./desplegar.sh sha-abc1234`. Eso cambia el programa, no deshace cambios de la base; para eso está el respaldo.
 
 **Actualizar desde GitHub.** En **Settings > Secrets and variables > Actions** cargá estos secretos:
 
