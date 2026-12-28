@@ -238,6 +238,7 @@ class Lead(models.Model):
     class Topic(models.TextChoices):
         BUY = "compra", "Comprar un equipo"
         REPAIR = "reparacion", "Reparar una herramienta"
+        SHARPEN = "afilado", "Afilado"
         PLAN = "mantenimiento", "Plan de mantenimiento"
         PARTS = "repuestos", "Repuestos"
         OTHER = "otro", "Otra consulta"
