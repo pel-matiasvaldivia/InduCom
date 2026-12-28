@@ -27,9 +27,10 @@ from apps.equipment.services import active_schedules, add_event, sync_plan
 from apps.sales import services as sales
 from apps.sales.models import Invoice, Order
 from apps.shipping import services as shipping
+from apps.shipping import freight
 from apps.shipping.models import Shipment
 from apps.workshop import services as workshop
-from apps.workshop.models import Attachment, Quote, ServiceLine, ServiceOrder
+from apps.workshop.models import Attachment, Quote, QuoteLine, ServiceLine, ServiceOrder
 
 from . import forms
 
@@ -159,7 +160,8 @@ def customer_detail(request, pk):
         "services": customer.service_orders.select_related("equipment")[:15],
         "quotes": customer.quotes.prefetch_related("lines")[:15],
         "orders": customer.orders.prefetch_related("lines", "payments")[:15],
-        "shipments": customer.shipments.all()[:10],
+        "shipments": customer.shipments.all()[:10], "freight": freight.estimate(customer),
+        "sites": [(s, freight.estimate(customer, s)) for s in customer.sites.all()],
         "invite_form": forms.InviteForm(initial={"email": customer.email}),
     })
 
@@ -410,7 +412,12 @@ def service_detail(request, pk):
         "attachment_form": forms.AttachmentForm(), "payment_form": forms.PaymentForm(initial={"amount": max(order.balance, 0)}),
         "quotes": order.quotes.prefetch_related("lines"), "shipments": order.shipments.all(),
         "log": order.log.select_related("user"), "office": office, "invoice_form": _invoice_form(order),
+        "freight": _service_freight(order) if office else None,
     })
+
+
+def _service_freight(order):
+    return freight.estimate(order.customer, order.equipment.site) if order.customer else None
 
 
 @team(*BILLING)
@@ -434,6 +441,11 @@ def service_action(request, pk):
             run(request, lambda: workshop.add_line(order, form.save(commit=False), user), "Renglón agregado.")
         else:
             _errors(request, form)
+    elif action == "flete":
+        quoted = _service_freight(order)
+        if quoted and quoted.cost is not None:
+            line = ServiceLine(kind=ServiceLine.Kind.OTHER, description=quoted.label, unit_price=quoted.cost)
+            run(request, lambda: workshop.add_line(order, line, user), "Flete agregado.")
     elif action == "quitar_renglon":
         line = get_object_or_404(ServiceLine, pk=request.POST.get("renglon"), order=order)
         run(request, lambda: workshop.remove_line(line, user), "Renglón quitado.")
@@ -557,6 +569,11 @@ def quote_detail(request, pk):
     })
 
 
+def _quote_freight(quote):
+    site = quote.service_order.equipment.site if quote.service_order_id else None
+    return freight.estimate(quote.customer, site)
+
+
 @team()
 @require_POST
 def quote_action(request, pk):
@@ -571,6 +588,11 @@ def quote_action(request, pk):
     elif action == "reabrir" and quote.status in (Quote.Status.SENT, Quote.Status.EXPIRED, Quote.Status.REJECTED):
         Quote.objects.filter(pk=pk).update(status=Quote.Status.DRAFT)
         messages.success(request, "Volvió a borrador: ya podés editarlo.")
+    elif action == "flete" and quote.status == Quote.Status.DRAFT:
+        quoted = _quote_freight(quote)
+        if quoted and quoted.cost is not None:
+            QuoteLine.objects.create(quote=quote, description=quoted.label, unit_price=quoted.cost)
+            messages.success(request, "Flete agregado.")
     elif action == "importar":
         if run(request, lambda: workshop.import_quote_lines(quote, request.user), "Renglones cargados en la orden."):
             return redirect("panel:service_detail", quote.service_order_id)
@@ -590,6 +612,8 @@ def order_detail(request, pk):
         Order.objects.select_related("customer", "quote", "user").prefetch_related("lines__product", "lines__units", "payments", "invoices"),
         pk=pk,
     )
+    quoted = freight.estimate(order.customer) if request.user.role in OFFICE else None
+    charge = {"description": quoted.label, "unit_price": quoted.cost} if quoted and quoted.cost is not None else {"description": "Flete"}
     S = Order.Status
     steps = {S.PENDING: [S.CONFIRMED], S.CONFIRMED: [S.PREPARING], S.PREPARING: [S.SHIPPED, S.DELIVERED], S.SHIPPED: [S.DELIVERED]}
     if order.delivery == Order.Delivery.PICKUP:
@@ -598,7 +622,7 @@ def order_detail(request, pk):
         "office": request.user.role in OFFICE, "invoice_form": _invoice_form(order),
         "order": order, "next_steps": steps.get(order.status, []), "shipments": order.shipments.all(),
         "payment_form": forms.PaymentForm(initial={"amount": max(order.balance, 0)}),
-        "charge_form": forms.ChargeForm(initial={"description": "Flete"}, prefix="cargo"),
+        "charge_form": forms.ChargeForm(initial=charge, prefix="cargo"),
     })
 
 
@@ -717,12 +741,17 @@ def shipment_form(request, pk=None):
                            address=source.customer.full_address if source.customer else "")
         if source:
             initial["customer"] = source.customer_id
+            quoted = source.customer and freight.estimate(source.customer, getattr(getattr(source, "equipment", None), "site", None))
+            if quoted:
+                initial["cost"] = quoted.cost
     form = forms.ShipmentForm(request.POST or None, instance=shipment, initial=initial)
     if request.method == "POST" and form.is_valid():
         if pk:
             form.save()
             messages.success(request, "Cambios guardados.")
             return redirect("panel:shipment_detail", pk)
+        if form.instance.cost is None and (quoted := freight.estimate(form.instance.customer)):
+            form.instance.cost = quoted.cost
         created = run(request, lambda: shipping.create_shipment(form.save(commit=False), request.user), "Envío creado.")
         if created:
             return redirect("panel:shipment_detail", created.pk)

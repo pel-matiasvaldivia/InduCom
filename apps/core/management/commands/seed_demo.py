@@ -108,13 +108,15 @@ class Command(BaseCommand):
 
         customer = Customer.objects.create(
             name="Frigorífico Demo S.A.", cuit="30-00000000-0", email="compras@demo.example", phone="000 000-0000",
-            address="Ruta 0 km 0", city="Localidad demo", province="Buenos Aires", seller=seller,
+            address="Ruta 0 km 0", city="San Rafael", province="Mendoza", seller=seller,
+            latitude=-34.6178, longitude=-68.3356,
         )
         Contact.objects.create(
             customer=customer, name="Jefatura de mantenimiento", position="Mantenimiento",
             email="mantenimiento@demo.example", receives_notifications=True,
         )
-        site = Site.objects.create(customer=customer, name="Planta principal", city="Localidad demo")
+        site = Site.objects.create(customer=customer, name="Planta principal", city="San Rafael", province="Mendoza",
+                                   latitude=-34.6178, longitude=-68.3356)
         User.objects.create_user("cliente@demo.example", password, first_name="Clara", last_name="Demo", customer=customer)
         Carrier.objects.create(name="Transporte demo")
 
@@ -163,7 +165,8 @@ class Command(BaseCommand):
         today = timezone.localdate()
         other = Customer.objects.create(
             name="Carnes Demo S.R.L.", cuit="30-00000001-0", email="planta@demo.example", phone="000 000-0001",
-            address="Calle Demo 100", city="Otra localidad demo", province="Córdoba", seller=seller,
+            address="Calle Demo 100", city="San Luis", province="San Luis", seller=seller,
+            latitude=-33.3021, longitude=-66.3369,
         )
         first = sales.place_cart_order(Order(customer=customer), [(products["DEMO-R-101"], 4), (products["DEMO-R-104"], 1)], seller)
         sales.register_invoice(first, Invoice(kind="fa", number="0001-00000101", amount=first.total), seller)

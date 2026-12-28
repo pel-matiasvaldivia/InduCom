@@ -69,6 +69,14 @@ Está en `/taller/` y se instala en el teléfono: en Android, desde el menú con
 - Si dos personas cambian el mismo texto, el segundo envío se rechaza con un aviso en lugar de pisar al primero.
 - El técnico no aprueba, presupuesta ni cancela: eso es de la oficina.
 
+### Distancia y flete
+
+En **Panel > Empresa** se carga la ubicación del taller y la tarifa: precio por km, cargo fijo y mínimo, sin IVA y por tramo de ida. Con eso cada cliente y cada planta muestran la distancia y el costo estimado, y se puede agregar el flete a presupuestos, órdenes y pedidos.
+
+- La posición del cliente sale de su enlace de Google Maps o, si no lo tiene, de la localidad y provincia, mediante Georef (servicio público del Estado; sólo recibe esos dos datos).
+- La distancia es **estimada**: línea recta más 20 %. Con sierras de por medio puede quedar corta. Para la exacta, abrí «Ver ruta en Google Maps» y cargá los kilómetros en la ficha.
+- La calificación y la cantidad de reseñas de Google se cargan a mano en Empresa; no se actualizan solas.
+
 ### Facturación
 
 Reúne los pedidos y las órdenes de servicio listas o entregadas, con lo facturado, lo cobrado y el saldo. Las facturas y notas de crédito se emiten en ARCA y se **registran** acá, con su PDF si se quiere. La lista se descarga como planilla.

@@ -5,6 +5,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.forms import inlineformset_factory
 
 from apps.catalog.models import Brand, Category, Product, StockMovement
+from apps.core import geo
 from apps.core.access import OFFICE, WORKSHOP
 from apps.core.forms import LookupWidget, MultipleFileField, StyledMixin
 from apps.core.models import Company, Lead, User, Vat
@@ -20,6 +21,26 @@ VAT_CHOICES = [(Decimal(v), label) for v, label in Vat.choices]
 
 class ModelForm(StyledMixin, forms.ModelForm):
     pass
+
+
+class LocatedMixin:
+    """Ubica el lugar al guardar. Si cambia la localidad, se vuelve a buscar cuando haga falta."""
+
+    def clean(self):
+        data = super().clean()
+        text = data.get("location", "")
+        if "location" in self.changed_data and text:
+            self.point = geo.parse_point(text)
+            if self.point is None:
+                self.add_error("location", "No pudimos leer la ubicación. Pegá el enlace de Google Maps del lugar o sus coordenadas.")
+        elif not text and {"location", "city", "province"} & set(self.changed_data):
+            self.point = (None, None)
+        return data
+
+    def save(self, commit=True):
+        if getattr(self, "point", None):
+            self.instance.latitude, self.instance.longitude = self.point
+        return super().save(commit)
 
 
 class VatMixin:
@@ -42,11 +63,11 @@ class VatMixin:
         return value
 
 
-class CustomerForm(ModelForm):
+class CustomerForm(LocatedMixin, ModelForm):
     class Meta:
         model = Customer
         fields = ["name", "cuit", "tax_condition", "email", "phone", "address", "city", "province", "postal_code",
-                  "seller", "receives_notifications", "active", "notes"]
+                  "location", "road_km", "seller", "receives_notifications", "active", "notes"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -59,10 +80,10 @@ class ContactForm(ModelForm):
         fields = ["name", "position", "email", "phone", "receives_notifications"]
 
 
-class SiteForm(ModelForm):
+class SiteForm(LocatedMixin, ModelForm):
     class Meta:
         model = Site
-        fields = ["name", "address", "city", "province"]
+        fields = ["name", "address", "city", "province", "location", "road_km"]
 
 
 class CategoryForm(ModelForm):
@@ -311,6 +332,7 @@ class ShipmentForm(ModelForm):
             "customer": LookupWidget("clientes"), "order": LookupWidget("pedidos"),
             "service_order": LookupWidget("ordenes"),
         }
+        help_texts = {"cost": "Neto. En un envío nuevo, si queda vacío se usa el estimado por distancia."}
 
     def clean(self):
         data = super().clean()
@@ -342,7 +364,7 @@ class LeadForm(ModelForm):
         fields = ["status", "notes"]
 
 
-class CompanyForm(ModelForm):
+class CompanyForm(LocatedMixin, ModelForm):
     class Meta:
         model = Company
         exclude = []

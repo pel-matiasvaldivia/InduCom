@@ -2,6 +2,7 @@ import uuid
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.contrib.auth.models import AbstractUser, BaseUserManager
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -61,7 +62,31 @@ class User(AbstractUser):
         return self.role != self.Role.CUSTOMER
 
 
-class Company(models.Model):
+class Located(models.Model):
+    """Punto en el mapa, tomado de un enlace de Google Maps, de coordenadas o de la localidad."""
+
+    location = models.CharField(
+        "ubicación en el mapa", max_length=600, blank=True,
+        help_text="Enlace de Google Maps (Compartir > Copiar enlace) o coordenadas.",
+    )
+    latitude = models.FloatField(null=True, blank=True, editable=False)
+    longitude = models.FloatField(null=True, blank=True, editable=False)
+
+    class Meta:
+        abstract = True
+
+
+class Destination(Located):
+    road_km = models.PositiveIntegerField(
+        "distancia por ruta (km)", null=True, blank=True,
+        help_text="Sólo ida, desde el taller. Si queda vacía se estima.",
+    )
+
+    class Meta:
+        abstract = True
+
+
+class Company(Located):
     """Datos de la empresa: una única fila, editable desde el panel."""
 
     name = models.CharField("nombre comercial", max_length=120, default="Inducom")
@@ -73,6 +98,29 @@ class Company(models.Model):
         "WhatsApp", max_length=20, blank=True, help_text="Sólo números, con código de país. Ej.: 5491123456789"
     )
     address = models.CharField("dirección", max_length=200, blank=True)
+    google_url = models.URLField(
+        "ficha de Google", max_length=600, blank=True, help_text="Para «Cómo llegar» y «Ver reseñas» en el sitio."
+    )
+    google_place = models.CharField(
+        "nombre y dirección en Google", max_length=250, blank=True,
+        help_text="Tal como figura en la ficha. Se usa para el mapa del sitio y las rutas.",
+    )
+    google_rating = models.DecimalField(
+        "calificación en Google", max_digits=2, decimal_places=1, null=True, blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+        help_text="Copiala de tu ficha; se muestra sólo si también cargás la cantidad de reseñas.",
+    )
+    google_reviews = models.PositiveIntegerField("cantidad de reseñas en Google", null=True, blank=True)
+    freight_base = models.DecimalField(
+        "flete: cargo fijo", max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)]
+    )
+    freight_km = models.DecimalField(
+        "flete: precio por km", max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)],
+        help_text="Neto, sin IVA, por km de ida. Sin este valor se muestra la distancia pero no el costo.",
+    )
+    freight_min = models.DecimalField(
+        "flete: mínimo", max_digits=12, decimal_places=2, null=True, blank=True, validators=[MinValueValidator(0)]
+    )
     hours = models.CharField("horario de atención", max_length=120, blank=True)
     bank_details = models.TextField(
         "datos para transferencias", blank=True, help_text="Se muestran al cliente al finalizar una compra."

@@ -8,6 +8,7 @@ from apps.customers.models import Customer
 from apps.equipment.models import Equipment
 from apps.equipment.services import active_schedules
 from apps.equipment.qr import qr_data_uri
+from apps.shipping import freight
 from apps.workshop import services as workshop
 from apps.workshop.models import Attachment, Quote, ServiceOrder
 
@@ -89,7 +90,9 @@ def service_request(request):
         )
         if order:
             return redirect("portal_service_detail", order.pk)
-    return render(request, "portal/service_request.html", {"form": form, "has_equipment": customer.equipment.exists()})
+    return render(request, "portal/service_request.html", {
+        "form": form, "has_equipment": customer.equipment.exists(), "freight": freight.estimate(customer),
+    })
 
 
 @customer_required

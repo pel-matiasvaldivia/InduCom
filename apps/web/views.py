@@ -30,6 +30,7 @@ from apps.equipment.qr import qr_data_uri
 from apps.sales import mercadopago
 from apps.sales.models import Order
 from apps.sales.services import place_cart_order
+from apps.shipping import freight
 from apps.shipping.models import Shipment
 from apps.workshop import services as workshop
 from apps.workshop.models import Attachment, Quote, ServiceOrder
@@ -186,7 +187,7 @@ def checkout(request):
             return _go_to_payment(request, placed)
         return redirect("portal_order_detail", placed.pk)
     return render(request, "shop/checkout.html", {
-        "form": form, "lines": lines, "total": sum(r["line"].total for r in lines),
+        "form": form, "lines": lines, "total": sum(r["line"].total for r in lines), "freight": freight.estimate(customer),
     })
 
 

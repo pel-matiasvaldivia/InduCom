@@ -53,9 +53,11 @@
 
 <section class="section reach" id="contacto"><div class="wrap split">
 <div><h2>Contanos qué necesitás</h2><p class="intro">Un equipo, una reparación urgente o un plan de mantenimiento para toda la planta.</p>
-<dl class="contact-data">{% if company.phone %}<dt>Teléfono</dt><dd><a href="tel:{{ company.phone }}">{{ company.phone }}</a></dd>{% endif %}{% if company.whatsapp %}<dt>WhatsApp</dt><dd><a href="https://wa.me/{{ company.whatsapp }}" rel="noopener">Escribinos por WhatsApp</a></dd>{% endif %}{% if company.email %}<dt>Correo</dt><dd><a href="mailto:{{ company.email }}">{{ company.email }}</a></dd>{% endif %}{% if company.address %}<dt>Taller</dt><dd>{{ company.address }}</dd>{% endif %}{% if company.hours %}<dt>Horario</dt><dd>{{ company.hours }}</dd>{% endif %}</dl></div>
+<dl class="contact-data">{% if company.phone %}<dt>Teléfono</dt><dd><a href="tel:{{ company.phone }}">{{ company.phone }}</a></dd>{% endif %}{% if company.whatsapp %}<dt>WhatsApp</dt><dd><a href="https://wa.me/{{ company.whatsapp }}" rel="noopener">Escribinos por WhatsApp</a></dd>{% endif %}{% if company.email %}<dt>Correo</dt><dd><a href="mailto:{{ company.email }}">{{ company.email }}</a></dd>{% endif %}{% if company.address %}<dt>Taller</dt><dd>{{ company.address }}</dd>{% endif %}{% if company.hours %}<dt>Horario</dt><dd>{{ company.hours }}</dd>{% endif %}</dl>
+{% if company.google_url %}<div class="row" style="margin-top:26px"><a class="btn alt" href="{{ company.google_url }}" target="_blank" rel="noopener">Cómo llegar</a>{% if company.google_rating and company.google_reviews %}<a href="{{ company.google_url }}" target="_blank" rel="noopener"><strong>★ {{ company.google_rating }}</strong> en Google, {{ company.google_reviews }} reseñas</a>{% else %}<a href="{{ company.google_url }}" target="_blank" rel="noopener">Ver reseñas en Google</a>{% endif %}</div>{% endif %}</div>
 <form class="panel-card stack" method="post" action="{% url 'home' %}#contacto">{% csrf_token %}
 <div class="fields">{% for field in form %}{% if field.name != "website" %}{% include "includes/field.html" %}{% endif %}{% endfor %}</div>
 <div class="hp" aria-hidden="true">{{ form.website }}</div><button class="btn">Enviar consulta</button></form>
 </div></section>
+{% if company.google_place %}<iframe class="map" title="Mapa con la ubicación del taller" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={{ company.google_place|urlencode:'' }}&amp;z=15&amp;output=embed"></iframe>{% endif %}
 {% endblock %}

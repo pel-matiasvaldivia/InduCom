@@ -1,8 +1,10 @@
 from django.db import models
 from django.utils import timezone
 
+from apps.core.models import Destination
 
-class Customer(models.Model):
+
+class Customer(Destination):
     class Tax(models.TextChoices):
         RI = "ri", "Responsable inscripto"
         MONO = "mono", "Monotributo"
@@ -62,7 +64,7 @@ class Contact(models.Model):
         return self.name
 
 
-class Site(models.Model):
+class Site(Destination):
     customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name="sites")
     name = models.CharField("nombre", max_length=120, help_text="Ej.: Planta 1, Sala de despostada")
     address = models.CharField("dirección", max_length=200, blank=True)
