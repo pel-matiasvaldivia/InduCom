@@ -1,7 +1,8 @@
 name: inducom
 
 x-app: &app
-  image: inducom-app
+  # En el servidor, desplegar.sh define la imagen publicada; en desarrollo se compila
+  image: ${APP_IMAGE:-inducom-app}:${APP_VERSION:-latest}
   build: .
   restart: unless-stopped
   environment:

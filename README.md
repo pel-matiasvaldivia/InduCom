@@ -97,6 +97,50 @@ HTTPS_PORT=443
 EMAIL_HOST=...
 ```
 
+### Desplegar en un VPS sin compilar
+
+En cada cambio, GitHub Actions construye la imagen, levanta el sistema completo, corre los tests y, si todo pasa, la publica en `ghcr.io/pel-matiasvaldivia/inducom`. El servidor sólo la descarga (arquitectura amd64). Requisitos: Docker con Compose v2 y el dominio apuntando al servidor.
+
+**Primera instalación**, en el VPS:
+
+```bash
+git clone --depth 1 https://github.com/pel-matiasvaldivia/InduCom.git /opt/inducom
+```
+
+```bash
+cd /opt/inducom && ./init-env.sh
+```
+
+Completá en `.env` la dirección del sitio (el bloque de arriba) y después:
+
+```bash
+./desplegar.sh
+```
+
+Si la descarga da `denied` o `unauthorized`, la imagen está privada: hacela pública en GitHub (perfil > **Packages** > `inducom` > **Package settings**) o ingresá en el VPS con `docker login ghcr.io` y un token con permiso `read:packages`.
+
+**Actualizar a mano**, en el VPS:
+
+```bash
+git pull && ./desplegar.sh
+```
+
+Antes de actualizar guarda la base en `respaldos/` (conserva los últimos 10). Para volver a una versión anterior, indicá su etiqueta: `./desplegar.sh sha-abc1234`. Eso cambia el programa, no deshace cambios de la base; para eso está el respaldo.
+
+**Actualizar desde GitHub.** En **Settings > Secrets and variables > Actions** cargá estos secretos:
+
+| Secreto | Valor |
+| --- | --- |
+| `VPS_HOST` | IP o nombre del servidor |
+| `VPS_USER` | Usuario con permiso para usar Docker y escribir en `/opt/inducom` |
+| `VPS_SSH_KEY` | Clave privada SSH, creada sólo para esto |
+| `VPS_KNOWN_HOSTS` | Resultado de `ssh-keyscan IP-DEL-SERVIDOR` |
+| `VPS_PORT` | Sólo si no es el 22 |
+
+Después, **Actions > Desplegar > Run workflow**. Para que se despliegue solo con cada cambio aprobado por los tests, creá la variable `DESPLIEGUE_AUTOMATICO` con valor `si`. La variable `VPS_DIR` cambia la carpeta.
+
+### HTTPS y correo
+
 Caddy obtiene y renueva el certificado HTTPS si el dominio apunta al servidor y los puertos 80 y 443 están abiertos.
 Definí `SITE_URL` **antes de imprimir etiquetas**: queda grabada en los QR.
 
