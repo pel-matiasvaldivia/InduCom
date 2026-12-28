@@ -1,5 +1,7 @@
 import base64
 import io
+import logging
+import re
 
 from django.contrib import messages
 from django.contrib.auth import login
@@ -13,17 +15,20 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from PIL import Image, ImageOps
 
 from apps.catalog.models import Brand, Category, Product
-from apps.core.access import run
+from apps.core.access import customer_required, run
 from apps.core.models import Lead
 from apps.core.pdf import pdf_response
 from apps.core.services import notify_team
 from apps.customers.services import register_customer
 from apps.equipment.models import Equipment, EquipmentEvent
 from apps.equipment.qr import qr_data_uri
+from apps.sales import mercadopago
+from apps.sales.models import Order
 from apps.sales.services import place_cart_order
 from apps.shipping.models import Shipment
 from apps.workshop import services as workshop
@@ -31,6 +36,9 @@ from apps.workshop.models import Attachment, Quote, ServiceOrder
 
 from .cart import Cart
 from .forms import AnswerForm, CheckoutForm, ContactForm, RegisterForm
+
+log = logging.getLogger(__name__)
+PAYMENT_ID = re.compile(r"[0-9]{1,20}")
 
 
 def healthz(request):
@@ -174,10 +182,80 @@ def checkout(request):
             return redirect("cart")
         basket.clear()
         messages.success(request, f"¡Listo! Registramos tu pedido {placed.number}.")
+        if placed.payment_method == Order.PaymentMethod.ONLINE:
+            return _go_to_payment(request, placed)
         return redirect("portal_order_detail", placed.pk)
     return render(request, "shop/checkout.html", {
         "form": form, "lines": lines, "total": sum(r["line"].total for r in lines),
     })
+
+
+def _document_url(target):
+    name = "portal_order_detail" if isinstance(target, Order) else "portal_service_detail"
+    return reverse(name, args=[target.pk])
+
+
+def _go_to_payment(request, target):
+    try:
+        link = run(request, lambda: mercadopago.payment_link(target))
+    except mercadopago.GatewayError as exc:
+        log.error("Mercado Pago: %s", exc)
+        messages.error(request, "No pudimos abrir Mercado Pago. Probá de nuevo en unos minutos con el botón de pago.")
+        link = None
+    return redirect(link or _document_url(target))
+
+
+@require_POST
+@customer_required
+def pay(request, kind, pk):
+    model = mercadopago.KINDS.get(kind)
+    if model is None:
+        raise Http404
+    return _go_to_payment(request, get_object_or_404(model, pk=pk, customer=request.user.customer))
+
+
+@customer_required
+def payment_return(request):
+    """Vuelta desde Mercado Pago. El estado se consulta en la API, no se lee de la URL."""
+    payment_id = request.GET.get("payment_id", "")
+    if not mercadopago.enabled() or not PAYMENT_ID.fullmatch(payment_id):
+        messages.error(request, "El pago no se completó.")
+        return redirect("portal_orders")
+    try:
+        target, status = mercadopago.sync_payment(payment_id)
+    except mercadopago.GatewayError as exc:
+        log.error("Mercado Pago: %s", exc)
+        target, status = None, "in_process"
+    if status == "approved":
+        messages.success(request, "Recibimos tu pago. ¡Gracias!")
+    elif status in ("pending", "in_process", "authorized", "in_mediation"):
+        messages.success(request, "Tu pago está en proceso. Te avisamos cuando se acredite.")
+    else:
+        messages.error(request, "Mercado Pago no aprobó el pago. Podés intentar de nuevo con otro medio.")
+    if target is None or target.customer_id != request.user.customer_id:
+        return redirect("portal_orders")
+    return redirect(_document_url(target))
+
+
+@csrf_exempt
+@require_POST
+def payment_webhook(request):
+    """Aviso de Mercado Pago. Todo lo que no sea 200 hace que lo reintenten."""
+    if not mercadopago.enabled():
+        return HttpResponse(status=404)
+    payment_id = request.GET.get("data.id", "")
+    if not mercadopago.valid_signature(request.headers, payment_id):
+        return HttpResponse(status=401)
+    if request.GET.get("type") != "payment" or not PAYMENT_ID.fullmatch(payment_id):
+        return HttpResponse("ignorado")
+    try:
+        mercadopago.sync_payment(payment_id)
+    except mercadopago.GatewayError as exc:
+        if exc.status == 404:  # por ejemplo, el simulador del panel de Mercado Pago
+            return HttpResponse("pago inexistente")
+        log.error("Mercado Pago: %s", exc)
+        return HttpResponse(status=502)
+    return HttpResponse("ok")
 
 
 def register(request):

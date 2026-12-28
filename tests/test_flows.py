@@ -151,6 +151,14 @@ class SalesTests(Base):
         self.assertContains(response, order.number)
         self.assertEqual(self.client.session["cart"], {})
 
+    def test_shop_checkout_of_a_machine_reserves_its_unit(self):
+        self.client.force_login(self.client_user)
+        self.client.post(reverse("cart_update"), {"producto": self.saw.pk, "cantidad": 1})
+        self.client.post(reverse("checkout"), {
+            "delivery": "retiro", "contact_phone": "123", "payment_method": "transferencia",
+        })
+        self.assertEqual(Equipment.objects.get(order_line__order=Order.objects.get()).status, "reservado")
+
 
 class WorkshopTests(Base):
     def test_full_repair_through_quote(self):

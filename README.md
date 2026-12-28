@@ -87,6 +87,25 @@ Sin `EMAIL_HOST` los correos no salen, sólo se escriben en el log del worker. P
 docker compose --profile dev up -d
 ```
 
+### Mercado Pago
+
+El cliente puede pagar en línea sus pedidos y las reparaciones listas o entregadas. Paga en el sitio de Mercado Pago (Checkout Pro); acá no se guardan datos de tarjetas. Hace falta el sitio publicado con HTTPS.
+
+1. En [Tus integraciones](https://www.mercadopago.com.ar/developers/panel/app) creá una aplicación con **Checkout Pro**.
+2. En **Webhooks > Configurar notificaciones**, cargá `https://inducom.com.ar/pagos/mercadopago/aviso/` y elegí el evento **Pagos**.
+3. Copiá en `.env` el Access Token (`MP_ACCESS_TOKEN`) y la clave secreta de esos webhooks (`MP_WEBHOOK_SECRET`).
+4. Aplicá los cambios:
+
+```bash
+docker compose up -d
+```
+
+Probá primero con las cuentas y tarjetas de prueba de Mercado Pago. Con las dos claves cargadas aparece el botón de pago; si falta una, la tienda sigue con transferencia o a convenir.
+
+- El pago se acredita solo y confirma el pedido cuando cubre el total.
+- Las devoluciones y contracargos quedan como un renglón negativo y avisan al equipo. **No** cancelan el pedido: eso lo decidís vos.
+- Las devoluciones se hacen desde Mercado Pago, no desde el panel.
+
 ### Copias de seguridad
 
 Base de datos:
@@ -103,7 +122,6 @@ docker compose exec -T web tar czf - -C /data . > archivos-$(date +%F).tar.gz
 
 ## No incluido
 
-- Cobro en línea (Mercado Pago u otro): el pago es por transferencia o a convenir, y se registra en el panel.
 - Factura electrónica de ARCA: los presupuestos y órdenes no son comprobantes fiscales.
 - Precios en dólares: el sistema trabaja sólo en pesos.
 - Mensajes automáticos por WhatsApp: los avisos van por correo y en la cuenta.

@@ -1,8 +1,13 @@
+from django.conf import settings
+
 from .models import Company
 
 
 def site(request):
-    data = {"company": Company.get()}
+    data = {
+        "company": Company.get(),
+        "online_payments": bool(settings.MP_ACCESS_TOKEN and settings.MP_WEBHOOK_SECRET),
+    }
     user = getattr(request, "user", None)
     if user and user.is_authenticated:
         data["unread_count"] = user.notifications.filter(read_at=None).count()

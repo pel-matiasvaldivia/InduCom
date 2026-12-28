@@ -253,6 +253,11 @@ class PaymentForm(ModelForm):
         model = Payment
         fields = ["amount", "method", "reference", "paid_on"]
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Los de Mercado Pago se registran solos; cargarlos a mano los duplicaría
+        self.fields["method"].choices = [c for c in Payment.Method.choices if c[0] != Payment.Method.ONLINE]
+
 
 class QuoteForm(ModelForm):
     class Meta:

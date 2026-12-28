@@ -22,6 +22,7 @@ class Order(TotalsMixin, Numbered):
         PICKUP = "retiro", "Retiro en taller"
 
     class PaymentMethod(models.TextChoices):
+        ONLINE = "mercadopago", "Mercado Pago"
         TRANSFER = "transferencia", "Transferencia bancaria"
         AGREE = "a_convenir", "A convenir con Inducom"
 
@@ -59,6 +60,10 @@ class Order(TotalsMixin, Numbered):
     def balance(self):
         return self.total - self.paid
 
+    @property
+    def can_pay_online(self):
+        return self.status != self.Status.CANCELLED and self.balance > 0
+
 
 class OrderLine(Line):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="lines")
@@ -71,6 +76,7 @@ class OrderLine(Line):
 class Payment(models.Model):
     class Method(models.TextChoices):
         TRANSFER = "transferencia", "Transferencia"
+        ONLINE = "mercadopago", "Mercado Pago"
         CASH = "efectivo", "Efectivo"
         CHECK = "cheque", "Cheque / e-cheq"
         CARD = "tarjeta", "Tarjeta"
@@ -82,6 +88,8 @@ class Payment(models.Model):
     )
     amount = models.DecimalField("importe", max_digits=14, decimal_places=2, validators=[MinValueValidator(0.01)])
     method = models.CharField("medio", max_length=14, choices=Method.choices, default=Method.TRANSFER)
+    # Número de operación de Mercado Pago. Una devolución es otro renglón, negativo.
+    external_id = models.CharField(max_length=40, blank=True, editable=False, db_index=True)
     reference = models.CharField("comprobante", max_length=120, blank=True)
     paid_on = models.DateField("fecha", default=timezone.localdate)
     user = models.ForeignKey("core.User", null=True, blank=True, on_delete=models.SET_NULL)

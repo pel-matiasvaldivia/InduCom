@@ -4,6 +4,7 @@ from django.contrib.auth.password_validation import validate_password
 from apps.core.forms import StyledMixin
 from apps.core.models import Lead, User
 from apps.customers.models import Customer
+from apps.sales import mercadopago
 from apps.sales.models import Order
 
 
@@ -51,7 +52,10 @@ class CheckoutForm(StyledMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["delivery"].choices = Order.Delivery.choices
-        self.fields["payment_method"].choices = Order.PaymentMethod.choices
+        methods = Order.PaymentMethod
+        self.fields["payment_method"].choices = [
+            c for c in methods.choices if c[0] != methods.ONLINE or mercadopago.enabled()
+        ]
         self.fields["contact_phone"].required = True
 
     def clean(self):

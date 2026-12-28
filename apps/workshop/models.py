@@ -87,6 +87,10 @@ class ServiceOrder(TotalsMixin, Numbered):
     def balance(self):
         return self.total - self.paid
 
+    @property
+    def can_pay_online(self):
+        return self.status in (self.Status.READY, self.Status.DELIVERED) and self.balance > 0
+
 
 class ServiceLine(Line):
     class Kind(models.TextChoices):

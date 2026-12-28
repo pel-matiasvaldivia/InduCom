@@ -1,4 +1,5 @@
 import calendar
+from decimal import Decimal
 
 from django.db import transaction
 from django.urls import reverse
@@ -13,7 +14,7 @@ from apps.equipment.models import Equipment, EquipmentEvent
 from apps.equipment.services import add_event, sync_schedules
 from apps.workshop.models import Quote, ServiceOrder
 
-from .models import Order, OrderLine
+from .models import Order, OrderLine, Payment
 
 S = Order.Status
 
@@ -88,7 +89,7 @@ def place_cart_order(order, items, user):
             raise BusinessError(f"{product.name} no tiene precio publicado: pedinos una cotización.")
         lines.append(
             OrderLine(
-                product=product, description=product.name, quantity=quantity,
+                product=product, description=product.name, quantity=Decimal(quantity),
                 unit_price=product.price, vat_rate=product.vat_rate,
             )
         )
@@ -215,3 +216,38 @@ def register_payment(target, payment, user):
     if isinstance(target, Order) and target.status == S.PENDING and lock(target).balance <= 0:
         set_status(target, S.CONFIRMED, user)
     return payment
+
+
+@transaction.atomic
+def register_online_payment(target, external_id, collected):
+    """Lleva lo registrado de una operación a `collected`. Idempotente.
+
+    A diferencia de un pago manual no se rechaza nunca: el dinero ya se movió, así que
+    lo que no cierra se registra igual y se avisa al equipo.
+    """
+    target = type(target).objects.select_for_update().get(pk=target.pk)
+    recorded = sum((p.amount for p in target.payments.filter(external_id=external_id)), Decimal(0))
+    change = collected - recorded
+    if change == 0:
+        return
+    is_order = isinstance(target, Order)
+    Payment.objects.create(
+        order=target if is_order else None, service_order=None if is_order else target,
+        amount=change, method=Payment.Method.ONLINE, external_id=external_id,
+        reference=f"{'Operación' if change > 0 else 'Devolución de'} {external_id}",
+    )
+    fresh = lock(target) if is_order else target
+    if change < 0:
+        title = f"Devolución o contracargo en {target.number}"
+    elif target.status in ("cancelado", "cancelada"):
+        title = f"Pago recibido en {target.number}, que está cancelado"
+    elif fresh.balance < 0:
+        title = f"Pago de más en {target.number}"
+    else:
+        title = f"Pago recibido: {target.number}"
+    notify_team(
+        title, f"{target.customer} · Mercado Pago {external_id} · {money(change)}\nSaldo: {money(fresh.balance)}",
+        reverse("panel:order_detail" if is_order else "panel:service_detail", args=[target.pk]),
+    )
+    if is_order and target.status == S.PENDING and fresh.balance <= 0:
+        set_status(target, S.CONFIRMED)

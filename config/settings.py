@@ -154,6 +154,10 @@ EMAIL_USE_SSL = env_bool("EMAIL_USE_SSL", False)
 EMAIL_TIMEOUT = 20
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL") or "Inducom <no-responder@inducom.com.ar>"
 
+# Mercado Pago (Checkout Pro). El pago en línea se habilita sólo con ambas claves.
+MP_ACCESS_TOKEN = env("MP_ACCESS_TOKEN").strip()
+MP_WEBHOOK_SECRET = env("MP_WEBHOOK_SECRET").strip()
+
 _https = SITE_URL.startswith("https://")
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = _https

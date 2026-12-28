@@ -17,6 +17,9 @@ urlpatterns = [
     path("carrito/", web.cart, name="cart"),
     path("carrito/actualizar/", web.cart_update, name="cart_update"),
     path("finalizar-compra/", web.checkout, name="checkout"),
+    path("pagar/<slug:kind>/<int:pk>/", web.pay, name="pay"),
+    path("pagos/mercadopago/vuelta/", web.payment_return, name="payment_return"),
+    path("pagos/mercadopago/aviso/", web.payment_webhook, name="payment_webhook"),
     # Enlaces públicos no adivinables
     path("e/<uuid:uid>/", web.equipment_public, name="equipment_public"),
     path("presupuesto/<uuid:token>/", web.quote_public, name="quote_public"),
