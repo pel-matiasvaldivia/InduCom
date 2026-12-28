@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}{% if category %}{{ category.name }}{% else %}Tienda{% endif %} | {{ company.name }}{% endblock %}
+{% block content %}<div class="wrap page"><h1>{% if category %}{{ category.name }}{% else %}Tienda{% endif %}</h1>
+<p class="muted">{{ category.description|default:"Equipos, herramientas y repuestos para frigoríficos." }}</p>
+<div class="rubros" style="margin:18px 0 0"><a href="{% url 'shop' %}"{% if not category %} aria-current="page"{% endif %}>Todos</a>{% for c in categories %}<a href="{% url 'shop_category' c.slug %}"{% if c == category %} aria-current="page"{% endif %}>{{ c.name }}</a>{% endfor %}</div>
+<div class="shop"><aside><button class="btn alt filter-btn" type="button" data-toggle="filtros" aria-expanded="false" aria-controls="filtros">Buscar y filtrar</button><form method="get" id="filtros">
+<div class="field"><label for="q">Buscar</label><input id="q" name="q" type="search" value="{{ term }}"></div>
+<div class="field"><label for="c">Condición</label><select id="c" name="condicion"><option value="">Todas</option>{% for v,l in conditions %}<option value="{{ v }}"{% if v == condition %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+<div class="field"><label for="t">Tipo</label><select id="t" name="tipo"><option value="">Todos</option>{% for v,l in kinds %}<option value="{{ v }}"{% if v == kind %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+<div class="field"><label for="m">Marca</label><select id="m" name="marca"><option value="">Todas</option>{% for b in brands %}<option value="{{ b.pk }}"{% if b.pk|stringformat:"d" == brand %} selected{% endif %}>{{ b }}</option>{% endfor %}</select></div>
+<div class="field"><label for="o">Ordenar por</label><select id="o" name="orden"><option value="">Nombre</option><option value="precio"{% if sort == "precio" %} selected{% endif %}>Menor precio</option><option value="-precio"{% if sort == "-precio" %} selected{% endif %}>Mayor precio</option><option value="nuevos"{% if sort == "nuevos" %} selected{% endif %}>Más recientes</option></select></div>
+<label class="check"><input type="checkbox" name="stock" value="1"{% if in_stock %} checked{% endif %}> Sólo disponibles</label>
+<button class="btn alt">Aplicar</button></form></aside>
+<div>{% if page.object_list %}<div class="products">{% for p in page %}{% include "includes/product_card.html" %}{% endfor %}</div>{% include "includes/pager.html" %}
+{% else %}<p>No encontramos productos con esos filtros. <a href="{% url 'shop' %}">Ver todos</a> o <a href="{% url 'home' %}#contacto">consultanos</a>.</p>{% endif %}</div></div></div>{% endblock %}

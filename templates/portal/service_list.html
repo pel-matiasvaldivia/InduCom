@@ -1,0 +1,1 @@
+{% extends "portal/base.html" %}{% block main %}<div class="row between"><h1>Órdenes de servicio</h1><a class="btn" href="{% url 'portal_service_request' %}">Pedir service</a></div><div class="block">{% if items %}{% include "portal/_services.html" %}{% else %}<p>Todavía no tenés órdenes de servicio.</p>{% endif %}</div>{% endblock %}

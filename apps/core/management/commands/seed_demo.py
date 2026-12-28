@@ -1,0 +1,148 @@
+from datetime import timedelta
+from decimal import Decimal
+
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
+from django.utils import timezone
+
+from apps.catalog.models import Brand, Category, Product, StockMovement
+from apps.catalog.services import move_stock
+from apps.core.models import User
+from apps.customers.models import Contact, Customer, Site
+from apps.equipment.models import Equipment, EquipmentEvent, MaintenancePlan, PlanTask
+from apps.equipment.services import add_event, sync_schedules
+from apps.shipping.models import Carrier
+from apps.workshop import services as workshop
+from apps.workshop.models import Quote, QuoteLine, ServiceOrder
+
+CATEGORIES = [
+    ("Sierras", "Corte de canales, cuartos y hueso", "sierra"),
+    ("Cuchillos circulares", "Recuperación, desgrase y prolijado", "cuchillo"),
+    ("Insensibilizado", "Equipos y accesorios para noqueo", "insensibilizado"),
+    ("Tijeras y pinzas", "Corte de patas, manos y cuernos", "pinza"),
+    ("Elevación", "Aparejos y guinches para playa de faena", "elevacion"),
+    ("Repuestos", "Hojas, sellos, rodamientos y mangueras", "repuesto"),
+]
+# sku, nombre, tipo, condición, categoría, precio neto, resumen, ficha, unidades o stock
+EQUIPMENT = [
+    ("DEMO-SC-01", "Sierra de canal neumática", "herramienta", "nuevo", "Sierras", "8450000",
+     "Para división de medias reses en playa de faena.", "Accionamiento: neumático\nUso: división de canales", 2),
+    ("DEMO-SF-02", "Sierra sinfín de mesa", "maquina", "reacondicionado", "Sierras", "5200000",
+     "Revisada en taller, con volantes y guías nuevos.", "Accionamiento: eléctrico trifásico\nUso: corte de hueso y congelado", 1),
+    ("DEMO-CC-03", "Cuchillo circular neumático", "herramienta", "nuevo", "Cuchillos circulares", "2980000",
+     "Para recuperación de carne y desgrase.", "Accionamiento: neumático\nUso: despostada", 3),
+    ("DEMO-CC-04", "Cuchillo circular con motor flexible", "herramienta", "reacondicionado", "Cuchillos circulares", "1750000",
+     "Motor y eje flexible revisados.", "Accionamiento: eléctrico con eje flexible", 1),
+    ("DEMO-NQ-05", "Noqueador neumático", "herramienta", "nuevo", "Insensibilizado", None,
+     "Para cajón de noqueo, con línea de aire dedicada.", "Accionamiento: neumático", 1),
+    ("DEMO-CP-06", "Cortapatas hidráulico", "herramienta", "reacondicionado", "Tijeras y pinzas", "6900000",
+     "Cilindro resellado y cuchillas afiladas.", "Accionamiento: hidráulico\nUso: patas y manos", 1),
+    ("DEMO-AP-07", "Aparejo eléctrico para playa de faena", "maquina", "nuevo", "Elevación", "4100000",
+     "Para elevación en ambientes húmedos.", "Accionamiento: eléctrico trifásico", 2),
+]
+SPARES = [
+    ("DEMO-R-101", "Hoja para sierra sinfín", "38000", 24, 10), ("DEMO-R-102", "Kit de sellos para herramienta neumática", "64500", 6, 4),
+    ("DEMO-R-103", "Rodamiento sellado", "21800", 3, 8), ("DEMO-R-104", "Cuchilla circular", "96000", 12, 5),
+    ("DEMO-R-105", "Manguera de aire por metro", "9400", 60, 20),
+]
+
+
+class Command(BaseCommand):
+    help = "Carga datos de demostración (sólo en una base sin clientes ni productos)."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--password", required=True, help="Contraseña para los usuarios de demostración")
+
+    @transaction.atomic
+    def handle(self, *args, password, **options):
+        if Customer.objects.exists() or Product.objects.exists():
+            raise CommandError("La base ya tiene datos: no se cargó la demostración.")
+        today = timezone.localdate()
+        seller = User.objects.create_user("ventas@demo.example", password, first_name="Vera", last_name="Demo", role=User.Role.SALES)
+        tech = User.objects.create_user("tecnico@demo.example", password, first_name="Tomás", last_name="Demo", role=User.Role.TECH)
+
+        categories = {
+            name: Category.objects.create(name=name, description=text, icon=icon, position=i)
+            for i, (name, text, icon) in enumerate(CATEGORIES)
+        }
+        brand = Brand.objects.create(name="Marca demo")
+        plan = MaintenancePlan.objects.create(
+            name="Herramienta neumática", description="Uso intensivo en línea de faena o despostada."
+        )
+        for name, days, text in [
+            ("Lubricación y control de filtros de aire", 30, "Verificar presión y purga del filtro."),
+            ("Control de desgaste, filo y sellos", 90, "Medir juego y reemplazar sellos si hay pérdida."),
+            ("Desarme y revisión completa en taller", 365, "Requiere envío al taller."),
+        ]:
+            PlanTask.objects.create(plan=plan, name=name, interval_days=days, instructions=text)
+
+        products = {}
+        for i, (sku, name, kind, condition, category, price, summary, specs, units) in enumerate(EQUIPMENT):
+            product = products[sku] = Product.objects.create(
+                sku=sku, name=name, kind=kind, condition=condition, category=categories[category], brand=brand,
+                price=Decimal(price) if price else None, summary=summary, specs=specs, serialized=True, published=True,
+                featured=i in (0, 1, 2, 5), maintenance_plan=plan, warranty_months=6 if condition == "nuevo" else 3,
+            )
+            for n in range(units):
+                unit = Equipment.objects.create(
+                    product=product, name=name, kind=kind, brand=brand, condition=condition,
+                    serial_number=f"{sku}-{n + 1}", status=Equipment.Status.AVAILABLE,
+                )
+                add_event(unit, EquipmentEvent.Kind.CREATED, "Ingreso al stock", visible=False)
+        for sku, name, price, stock, minimum in SPARES:
+            product = products[sku] = Product.objects.create(
+                sku=sku, name=name, kind="repuesto", category=categories["Repuestos"], brand=brand, price=Decimal(price),
+                published=True, min_stock=minimum, location="Estante A",
+            )
+            move_stock(product, Decimal(stock), StockMovement.Reason.PURCHASE, "Carga inicial")
+        products["DEMO-R-101"].compatible_with.add(products["DEMO-SF-02"])
+        products["DEMO-R-104"].compatible_with.add(products["DEMO-CC-03"], products["DEMO-CC-04"])
+
+        customer = Customer.objects.create(
+            name="Frigorífico Demo S.A.", cuit="30-00000000-0", email="compras@demo.example", phone="000 000-0000",
+            address="Ruta 0 km 0", city="Localidad demo", province="Buenos Aires", seller=seller,
+        )
+        Contact.objects.create(
+            customer=customer, name="Jefatura de mantenimiento", position="Mantenimiento",
+            email="mantenimiento@demo.example", receives_notifications=True,
+        )
+        site = Site.objects.create(customer=customer, name="Planta principal", city="Localidad demo")
+        User.objects.create_user("cliente@demo.example", password, first_name="Clara", last_name="Demo", customer=customer)
+        Carrier.objects.create(name="Transporte demo")
+
+        owned = []
+        for name, serial, age in [
+            ("Sierra de canal neumática", "DEMO-C-1", 85), ("Cuchillo circular neumático", "DEMO-C-2", 20),
+            ("Descueradora de mesa", "DEMO-C-3", 5),
+        ]:
+            item = Equipment.objects.create(
+                name=name, serial_number=serial, brand=brand, customer=customer, site=site, location="Playa de faena",
+                maintenance_plan=plan, acquired_on=today - timedelta(days=age),
+            )
+            add_event(item, EquipmentEvent.Kind.CREATED, "Equipo registrado")
+            sync_schedules(item)
+            for schedule in item.schedules.all():
+                schedule.start = item.acquired_on
+                schedule.compute_due()
+                schedule.save()
+            owned.append(item)
+
+        order = workshop.create_order(ServiceOrder(
+            equipment=owned[0], reported_issue="Pierde fuerza y hace ruido al cortar.", priority="alta", technician=tech,
+            accessories="Manguera y acople", promised_for=today + timedelta(days=5),
+        ), tech)
+        order.diagnosis = "Sellos gastados y rodamiento con juego."
+        order.save()
+        quote = Quote.objects.create(
+            customer=customer, service_order=order, title="Reparación de sierra de canal", author=seller,
+            valid_until=today + timedelta(days=15), delivery_time="5 días hábiles", payment_terms="Contado contra entrega",
+        )
+        for sku, amount in (("DEMO-R-102", 1), ("DEMO-R-103", 2)):
+            QuoteLine.objects.create(quote=quote, product=products[sku], description=products[sku].name,
+                                     quantity=amount, unit_price=products[sku].price)
+        QuoteLine.objects.create(quote=quote, description="Mano de obra", quantity=4, unit_price=Decimal("45000"))
+        workshop.send_quote(quote, seller)
+        workshop.create_order(ServiceOrder(
+            equipment=owned[1], reported_issue="Vibra al arrancar.", kind=ServiceOrder.Kind.REPAIR,
+        ), status=ServiceOrder.Status.REQUESTED)
+        self.stdout.write("Demostración cargada. Usuarios: ventas@, tecnico@ y cliente@demo.example")

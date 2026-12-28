@@ -1,0 +1,2 @@
+<div class="table-wrap"><table><thead><tr><th>Tarea</th><th>Cada</th><th>Último</th><th>Próximo</th><th>Estado</th></tr></thead><tbody>
+{% for s in schedules %}<tr><td><strong>{{ s.task.name }}</strong>{% if s.task.instructions %}<br><span class="small muted pre">{{ s.task.instructions }}</span>{% endif %}</td><td>{{ s.task.interval_days }} días</td><td class="num">{{ s.last_done|date:"d/m/Y"|default:"—" }}</td><td class="num">{{ s.next_due|date:"d/m/Y" }}</td><td><span class="badge {{ s.state|tone }}">{{ s.state_label }}</span></td></tr>{% endfor %}</tbody></table></div>

@@ -1,0 +1,30 @@
+{% load static %}<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ company.name }}{% endblock %}</title>
+<meta name="description" content="{% block description %}Venta, reparación y mantenimiento de equipos y herramientas para frigoríficos.{% endblock %}">
+{% block robots %}{% endblock %}<link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'css/app.css' %}"><link rel="stylesheet" href="{% static 'css/site.css' %}">
+</head>
+<body>
+<a class="skip" href="#contenido">Ir al contenido</a>
+<header class="top"><div class="wrap">
+<a class="logo" href="{% url 'home' %}"><i></i>{{ company.name }}</a>
+<button class="menu-btn" data-toggle="menu" aria-expanded="false" aria-controls="menu">Menú</button>
+<nav id="menu" aria-label="Principal">
+<a href="{% url 'shop' %}">Tienda</a><a href="{% url 'home' %}#taller">Taller</a><a href="{% url 'home' %}#trazabilidad">Trazabilidad</a><a href="{% url 'home' %}#contacto">Contacto</a>
+<a href="{% url 'cart' %}">Carrito{% if cart_count %}<span class="count">{{ cart_count }}</span>{% endif %}</a>
+{% if user.is_authenticated %}{% if user.is_team %}<a href="{% url 'panel:dashboard' %}">Panel</a>{% else %}<a href="{% url 'portal_home' %}">Mi cuenta{% if unread_count %}<span class="count">{{ unread_count }}</span>{% endif %}</a>{% endif %}
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Salir</button></form>{% else %}<a href="{% url 'login' %}">Ingresar</a>{% endif %}
+</nav></div></header>
+{% block subnav %}{% endblock %}
+{% if messages %}<div class="wrap flash">{% include "includes/messages.html" %}</div>{% endif %}
+<main id="contenido">{% block content %}{% endblock %}</main>
+<footer class="foot"><div class="wrap">
+<div><strong>{{ company.legal_name|default:company.name }}</strong>{% if company.cuit %}<br>CUIT {{ company.cuit }}{% endif %}{% if company.address %}<br>{{ company.address }}{% endif %}</div>
+<div>{% if company.phone %}<a href="tel:{{ company.phone }}">{{ company.phone }}</a><br>{% endif %}{% if company.email %}<a href="mailto:{{ company.email }}">{{ company.email }}</a>{% endif %}</div>
+<div><a href="{% url 'shop' %}">Tienda</a> · <a href="{% url 'login' %}">Portal de clientes</a> · <a href="{% url 'home' %}#contacto">Contacto</a></div>
+</div></footer>
+<script src="{% static 'js/app.js' %}" defer></script>
+</body></html>

@@ -1,0 +1,6 @@
+{% autoescape off %}{{ mail.body }}
+{% if mail.action_url %}
+{{ mail.action_label }}: {{ mail.action_url }}
+{% endif %}
+--
+{{ company.name }}{% if company.phone %} · {{ company.phone }}{% endif %}{% endautoescape %}

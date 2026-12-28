@@ -1,0 +1,13 @@
+{% load static %}<!doctype html>
+<html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>{% block title %}Panel{% endblock %} | {{ company.name }}</title><link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+<link rel="stylesheet" href="{% static 'css/app.css' %}"><link rel="stylesheet" href="{% static 'css/panel.css' %}"></head>
+<body class="panel"><a class="skip" href="#contenido">Ir al contenido</a><div class="shell">
+<nav class="side" id="side" aria-label="Panel"><a class="logo" href="{% url 'panel:dashboard' %}">{{ company.name }}</a>
+<a class="item" href="{% url 'panel:dashboard' %}"{% if request.resolver_match.url_name == "dashboard" %} aria-current="page"{% endif %}>Inicio</a>
+{% for title, links in nav_groups %}<h2>{{ title }}</h2>{% for url, label, on in links %}<a class="item" href="{{ url }}"{% if on %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}{% endfor %}</nav>
+<div><header class="bar"><button class="btn alt sm side-toggle" data-toggle="side" aria-controls="side" aria-expanded="false">Menú</button>
+<form class="find" action="{% url 'panel:search' %}" role="search"><input type="search" name="q" value="{{ request.GET.q }}" placeholder="Código, serie, cliente, orden o guía" aria-label="Buscar en todo el sistema"></form>
+<div class="user"><a href="{% url 'notifications' %}">Avisos{% if unread_count %} ({{ unread_count }}){% endif %}</a><a href="{% url 'home' %}">Ver sitio</a><a href="{% url 'password_change' %}">{{ user }}</a><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">Salir</button></form></div></header>
+<main class="main" id="contenido">{% include "includes/messages.html" %}{% block main %}{% endblock %}</main></div></div>
+<script src="{% static 'js/app.js' %}" defer></script></body></html>

@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block title %}Mi cuenta | {{ company.name }}{% endblock %}{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block subnav %}{% with u=request.resolver_match.url_name %}<nav class="subnav" aria-label="Mi cuenta"><div class="wrap">
+<a href="{% url 'portal_home' %}"{% if u == "portal_home" %} aria-current="page"{% endif %}>Resumen</a>
+<a href="{% url 'portal_equipment' %}"{% if "portal_equipment" in u %} aria-current="page"{% endif %}>Mis equipos</a>
+<a href="{% url 'portal_service' %}"{% if "portal_service" in u %} aria-current="page"{% endif %}>Service</a>
+<a href="{% url 'portal_quotes' %}"{% if u == "portal_quotes" %} aria-current="page"{% endif %}>Presupuestos</a>
+<a href="{% url 'portal_orders' %}"{% if "portal_order" in u %} aria-current="page"{% endif %}>Pedidos</a>
+<a href="{% url 'notifications' %}"{% if u == "notifications" %} aria-current="page"{% endif %}>Avisos{% if unread_count %} ({{ unread_count }}){% endif %}</a>
+<a href="{% url 'portal_profile' %}"{% if u == "portal_profile" %} aria-current="page"{% endif %}>Mis datos</a></div></nav>{% endwith %}{% endblock %}
+{% block content %}<div class="wrap page">{% block main %}{% endblock %}</div>{% endblock %}

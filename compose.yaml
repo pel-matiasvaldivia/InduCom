@@ -1,0 +1,96 @@
+name: inducom
+
+x-app: &app
+  image: inducom-app
+  build: .
+  restart: unless-stopped
+  environment:
+    SECRET_KEY: ${SECRET_KEY:?Ejecutá ./init-env.sh para crear el archivo .env}
+    SITE_URL: ${SITE_URL:-http://localhost:8080}
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+    POSTGRES_HOST: db
+    POSTGRES_DB: inducom
+    POSTGRES_USER: inducom
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecutá ./init-env.sh para crear el archivo .env}
+    ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+    ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    EMAIL_HOST: ${EMAIL_HOST:-}
+    EMAIL_PORT: ${EMAIL_PORT:-587}
+    EMAIL_HOST_USER: ${EMAIL_HOST_USER:-}
+    EMAIL_HOST_PASSWORD: ${EMAIL_HOST_PASSWORD:-}
+    EMAIL_USE_TLS: ${EMAIL_USE_TLS:-true}
+    EMAIL_USE_SSL: ${EMAIL_USE_SSL:-false}
+    DEFAULT_FROM_EMAIL: ${DEFAULT_FROM_EMAIL:-}
+  volumes:
+    - app_data:/data
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: inducom
+      POSTGRES_USER: inducom
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecutá ./init-env.sh para crear el archivo .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inducom -d inducom"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  web:
+    <<: *app
+    command: web
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/healthz/', headers={'Host': 'localhost'}), timeout=4)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
+  # Envía los correos en cola y revisa a diario mantenimientos, stock y presupuestos
+  worker:
+    <<: *app
+    command: worker
+    depends_on:
+      web:
+        condition: service_healthy
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - app_data:/data-app:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+
+  # Casilla de prueba: docker compose --profile dev up -d  ->  http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    profiles: ["dev"]
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  db_data:
+  app_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="es"><body style="margin:0;background:#e9eef0;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#13262e">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#fff;border-radius:6px">
+<tr><td style="background:#13262e;color:#fff;padding:16px 28px;font-size:18px;font-weight:bold;border-radius:6px 6px 0 0">{{ company.name }}</td></tr>
+<tr><td style="padding:28px">
+<h1 style="font-size:20px;margin:0 0 14px">{{ mail.subject }}</h1>
+<div style="font-size:15px;line-height:1.55">{{ mail.body|linebreaksbr }}</div>
+{% if mail.action_url %}<p style="margin:24px 0 0"><a href="{{ mail.action_url }}" style="background:#c8321f;color:#fff;text-decoration:none;padding:12px 20px;border-radius:4px;display:inline-block;font-weight:bold">{{ mail.action_label }}</a></p>{% endif %}
+</td></tr>
+<tr><td style="padding:16px 28px;border-top:1px solid #dbe3e6;font-size:12px;color:#55686f">{{ company.name }}{% if company.phone %} · {{ company.phone }}{% endif %}{% if company.address %} · {{ company.address }}{% endif %}</td></tr>
+</table></td></tr></table></body></html>

@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Envío {{ shipment.number }} | {{ company.name }}{% endblock %}{% block robots %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}<div class="wrap page narrow"><h1>Envío {{ shipment.number }}</h1><p><span class="badge {{ shipment.status|tone }}">{{ shipment.get_status_display }}</span></p>
+<p>{% if shipment.carrier %}{{ shipment.carrier }}{% else %}Transporte a confirmar{% endif %}{% if shipment.tracking_number %} · Guía <strong>{{ shipment.tracking_number }}</strong>{% endif %} · {{ shipment.packages }} bulto{{ shipment.packages|pluralize }}</p>
+{% if shipment.carrier_link %}<p><a class="btn alt" href="{{ shipment.carrier_link }}" rel="noopener nofollow" target="_blank">Seguir en el sitio del transporte</a></p>{% endif %}
+{% if shipment.contents %}<p class="pre">{{ shipment.contents }}</p>{% endif %}
+<div class="block"><h2>Recorrido</h2>{% include "includes/shipment_log.html" %}</div></div>{% endblock %}

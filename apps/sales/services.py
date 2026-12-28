@@ -1,0 +1,217 @@
+import calendar
+
+from django.db import transaction
+from django.urls import reverse
+from django.utils import timezone
+
+from apps.catalog.models import StockMovement
+from apps.catalog.services import move_stock
+from apps.core.models import Company
+from apps.core.services import BusinessError, notify_customer, notify_team
+from apps.core.templatetags.fmt import money
+from apps.equipment.models import Equipment, EquipmentEvent
+from apps.equipment.services import add_event, sync_schedules
+from apps.workshop.models import Quote, ServiceOrder
+
+from .models import Order, OrderLine
+
+S = Order.Status
+
+
+def add_months(date, months):
+    index = date.month - 1 + months
+    year, month = date.year + index // 12, index % 12 + 1
+    return date.replace(year=year, month=month, day=min(date.day, calendar.monthrange(year, month)[1]))
+
+
+def lock(order):
+    return Order.objects.select_for_update().get(pk=order.pk)
+
+
+def _allocate(line, user):
+    """Reserva existencias: unidades identificadas o cantidad a granel."""
+    product = line.product
+    if product is None:
+        return
+    if not product.serialized:
+        move_stock(product, -line.quantity, StockMovement.Reason.SALE, line.order.number, user)
+        return
+    if line.quantity != line.quantity.to_integral_value():
+        raise BusinessError(f"{product.name} se vende por unidad entera.")
+    wanted = int(line.quantity)
+    units = list(
+        Equipment.objects.select_for_update(skip_locked=True, of=("self",))
+        .filter(product=product, customer=None, status=Equipment.Status.AVAILABLE).order_by("id")[:wanted]
+    )
+    if len(units) < wanted:
+        raise BusinessError(f"No hay unidades suficientes de {product.name}: quedan {len(units)}.")
+    for unit in units:
+        unit.status, unit.order_line = Equipment.Status.RESERVED, line
+        unit.save(update_fields=["status", "order_line"])
+        add_event(
+            unit, EquipmentEvent.Kind.SALE, f"Reservado para {line.order.number}", user=user, visible=False
+        )
+
+
+def _place(order, lines, user):
+    if not lines:
+        raise BusinessError("El pedido no tiene productos.")
+    order.save()
+    # Orden fijo de bloqueo para que dos compras simultáneas no se traben entre sí
+    for line in sorted(lines, key=lambda item: item.product_id or 0):
+        line.order = order
+        line.save()
+        _allocate(line, user)
+    notify_team(
+        f"Nuevo pedido {order.number}", f"{order.customer} · {money(order.total)}",
+        reverse("panel:order_detail", args=[order.pk]),
+    )
+    bank = Company.get().bank_details
+    payment = (
+        f"\n\nDatos para la transferencia:\n{bank}"
+        if order.payment_method == Order.PaymentMethod.TRANSFER and bank else ""
+    )
+    notify_customer(
+        order.customer, f"Recibimos tu pedido {order.number}",
+        f"Total: {money(order.total)} (IVA incluido).{payment}",
+        reverse("portal_order_detail", args=[order.pk]), "Ver el pedido",
+    )
+    return order
+
+
+@transaction.atomic
+def place_cart_order(order, items, user):
+    """`items`: pares (producto, cantidad). Los precios se toman del catálogo."""
+    lines = []
+    for product, quantity in items:
+        if product.price is None:
+            raise BusinessError(f"{product.name} no tiene precio publicado: pedinos una cotización.")
+        lines.append(
+            OrderLine(
+                product=product, description=product.name, quantity=quantity,
+                unit_price=product.price, vat_rate=product.vat_rate,
+            )
+        )
+    return _place(order, lines, user)
+
+
+@transaction.atomic
+def order_from_quote(quote, user):
+    quote = Quote.objects.select_for_update().get(pk=quote.pk)
+    if quote.status != Quote.Status.APPROVED or quote.service_order_id:
+        raise BusinessError("Sólo se convierten en pedido los presupuestos de venta aprobados.")
+    if Order.objects.filter(quote=quote).exists():
+        raise BusinessError("Este presupuesto ya tiene un pedido.")
+    order = Order(
+        customer=quote.customer, user=user, quote=quote, payment_method=Order.PaymentMethod.AGREE,
+        shipping_address=quote.customer.full_address, contact_phone=quote.customer.phone,
+        notes=f"Generado desde el presupuesto {quote.number}",
+    )
+    lines = [
+        OrderLine(
+            product=line.product, description=line.description, quantity=line.quantity,
+            unit_price=line.unit_price, vat_rate=line.vat_rate,
+        )
+        for line in quote.lines.select_related("product")
+    ]
+    return _place(order, lines, user)
+
+
+def _transfer_units(order, user):
+    """Al entregar, cada unidad pasa al cliente con garantía y plan propios."""
+    today = timezone.localdate()
+    units = Equipment.objects.filter(order_line__order=order).select_related("product").select_for_update(of=("self",))
+    for unit in units:
+        unit.customer = order.customer
+        if unit.status == Equipment.Status.RESERVED:
+            unit.status = Equipment.Status.OPERATIONAL
+        unit.acquired_on = today
+        if unit.product:
+            unit.warranty_until = add_months(today, unit.product.warranty_months)
+            unit.maintenance_plan = unit.maintenance_plan or unit.product.maintenance_plan
+        unit.save()
+        unit.schedules.all().delete()  # el plan empieza a correr desde la entrega
+        sync_schedules(unit)
+        add_event(
+            unit, EquipmentEvent.Kind.SALE, f"Entregado a {order.customer}",
+            f"Pedido {order.number}", user,
+        )
+
+
+@transaction.atomic
+def set_status(order, status, user=None):
+    order = lock(order)
+    if not order.is_open:
+        raise BusinessError(f"El pedido {order.number} ya está cerrado.")
+    if status == order.status:
+        return order
+    if status == S.CANCELLED:
+        return _cancel(order, user)
+    if order.status == S.SHIPPED and status != S.DELIVERED:
+        raise BusinessError("El pedido ya fue despachado.")
+    order.status = status
+    order.save(update_fields=["status"])
+    if status == S.DELIVERED:
+        _transfer_units(order, user)
+    if status != S.PENDING:
+        notify_customer(
+            order.customer, f"Pedido {order.number}: {order.get_status_display()}",
+            "Actualizamos el estado de tu pedido.",
+            reverse("portal_order_detail", args=[order.pk]), "Ver el pedido",
+        )
+    return order
+
+
+def _cancel(order, user):
+    if not order.can_cancel:
+        raise BusinessError("Un pedido despachado no se puede cancelar.")
+    if order.shipments.exclude(status="preparacion").exists():
+        raise BusinessError("El pedido tiene envíos en curso.")
+    for line in order.lines.select_related("product"):
+        if line.product and line.product.serialized:
+            for unit in line.units.all():
+                unit.order_line = None
+                if unit.status == Equipment.Status.RESERVED:
+                    unit.status = Equipment.Status.AVAILABLE
+                unit.save(update_fields=["order_line", "status"])
+                add_event(unit, EquipmentEvent.Kind.SALE, f"Reserva liberada ({order.number})", user=user, visible=False)
+        elif line.product:
+            move_stock(
+                line.product, line.quantity, StockMovement.Reason.RETURN, f"{order.number} cancelado", user
+            )
+    order.status = S.CANCELLED
+    order.save(update_fields=["status"])
+    notify_customer(
+        order.customer, f"Pedido {order.number} cancelado", "El pedido fue cancelado.",
+        reverse("portal_order_detail", args=[order.pk]), "Ver el pedido",
+    )
+    return order
+
+
+@transaction.atomic
+def add_charge(order, line):
+    """Cargo adicional sin producto, por ejemplo el flete."""
+    order = lock(order)
+    if not order.can_cancel:
+        raise BusinessError("El pedido ya no admite cargos.")
+    line.order = order
+    line.save()
+
+
+@transaction.atomic
+def register_payment(target, payment, user):
+    """`target` es un pedido o una orden de servicio."""
+    target = type(target).objects.select_for_update().get(pk=target.pk)
+    if target.status in ("cancelado", "cancelada"):
+        raise BusinessError("No se pueden registrar pagos en un documento cancelado.")
+    if payment.amount > target.balance:
+        raise BusinessError(f"El importe supera el saldo pendiente ({money(target.balance)}).")
+    payment.user = user
+    if isinstance(target, ServiceOrder):
+        payment.service_order = target
+    else:
+        payment.order = target
+    payment.save()
+    if isinstance(target, Order) and target.status == S.PENDING and lock(target).balance <= 0:
+        set_status(target, S.CONFIRMED, user)
+    return payment

@@ -1,0 +1,1 @@
+{% extends "portal/base.html" %}{% block main %}<h1>Pedidos</h1><div class="block">{% if items %}{% include "portal/_orders.html" %}{% else %}<p>Todavía no hiciste pedidos. <a href="{% url 'shop' %}">Ver la tienda</a></p>{% endif %}</div>{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "portal/base.html" %}{% block main %}<div class="twocol"><div>
+<div class="plate"><div class="plate-top"><div><div class="plate-code">{{ equipment.code }}</div><p class="plate-name">{{ equipment.name }}</p></div><img class="qr" src="{{ qr }}" alt="Código QR"></div><dl>{% if equipment.brand %}<div><dt>Marca</dt><dd>{{ equipment.brand }} {{ equipment.model }}</dd></div>{% endif %}<div><dt>N.º de serie</dt><dd>{{ equipment.serial_number|default:"—" }}</dd></div><div><dt>Estado</dt><dd>{{ equipment.get_status_display }}</dd></div><div><dt>Garantía</dt><dd>{% if equipment.in_warranty %}Hasta {{ equipment.warranty_until|date:"d/m/Y" }}{% else %}Sin garantía vigente{% endif %}</dd></div>{% if equipment.site %}<div><dt>Planta</dt><dd>{{ equipment.site }}</dd></div>{% endif %}</dl></div>
+<p class="block"><a class="btn" href="{% url 'portal_service_request' %}?equipo={{ equipment.pk }}">Pedir service</a></p>
+{% if schedules %}<section class="block"><h2>Plan de mantenimiento</h2>{% include "includes/schedules.html" %}</section>{% endif %}
+{% if services %}<section class="block"><h2>Órdenes de servicio</h2>{% include "portal/_services.html" with items=services %}</section>{% endif %}
+{% if attachments %}<section class="block"><h2>Soportes</h2>{% include "includes/attachments.html" with show_order=1 %}</section>{% endif %}</div>
+<aside><h2 style="margin-bottom:16px">Historial</h2>{% include "includes/events.html" %}</aside></div>{% endblock %}

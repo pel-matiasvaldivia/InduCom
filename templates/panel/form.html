@@ -1,0 +1,6 @@
+{% extends "panel/base.html" %}{% block title %}{{ title }}{% endblock %}{% block main %}<div class="title"><h1>{{ title }}</h1>{% if hint %}<p class="muted">{{ hint }}</p>{% endif %}</div>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}<div class="card">{% include "includes/fields.html" %}</div>
+{% if formset %}<div class="card" data-formset><h2>{{ formset_title }}</h2>{{ formset.management_form }}{% for e in formset.non_form_errors %}<p class="msg error">{{ e }}</p>{% endfor %}<div class="lines">{% for f in formset %}{% include "panel/_line_row.html" %}{% endfor %}</div><template>{% include "panel/_line_row.html" with f=formset.empty_form %}</template>
+<div class="row between" style="margin-top:14px"><button type="button" class="btn alt sm" data-add>{{ add_label }}</button>{% if totals %}<strong class="num" data-totals></strong>{% endif %}</div></div>{% endif %}
+<div class="form-foot"><button class="btn">Guardar</button><a class="btn alt" href="{{ back }}">Volver</a>{% if inline_delete %}<button class="link" name="eliminar" value="1" formnovalidate data-confirm="¿Eliminar este registro?">Eliminar</button>{% endif %}</div></form>
+{% if delete_url %}<form method="post" action="{{ delete_url }}" data-confirm="¿Eliminar este registro?">{% csrf_token %}<button class="link">Eliminar</button></form>{% endif %}{% endblock %}

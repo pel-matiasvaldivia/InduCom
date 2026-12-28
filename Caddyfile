@@ -1,0 +1,20 @@
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	request_body {
+		max_size 60MB
+	}
+
+	# Sólo las fotos públicas de productos. Las evidencias de servicio
+	# (/data/private) se sirven desde la aplicación, con control de acceso.
+	handle_path /media/* {
+		root * /data-app/media
+		header X-Content-Type-Options nosniff
+		header Cache-Control "public, max-age=86400"
+		file_server
+	}
+
+	handle {
+		reverse_proxy web:8000
+	}
+}

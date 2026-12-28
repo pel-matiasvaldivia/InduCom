@@ -1,0 +1,11 @@
+{% with t=field.widget_type %}
+{% if field.is_hidden %}{{ field }}{% elif t == "checkbox" %}
+<div class="field{% if field.errors %} bad{% endif %}" data-f="{{ field.name }}"><label class="check">{{ field }} {{ field.label }}</label>
+{% elif t == "radioselect" %}
+<div class="field wide{% if field.errors %} bad{% endif %}" data-f="{{ field.name }}"><fieldset><legend>{{ field.label }}</legend>{{ field }}</fieldset>
+{% else %}
+<div class="field{% if t == 'textarea' or t == 'selectmultiple' %} wide{% endif %}{% if field.errors %} bad{% endif %}" data-f="{{ field.name }}">
+<label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="muted small">(opcional)</span>{% endif %}</label>{{ field }}
+{% endif %}
+{% if not field.is_hidden %}{% if field.help_text %}<p class="help">{{ field.help_text|safe }}</p>{% endif %}{% for e in field.errors %}<p class="err">{{ e }}</p>{% endfor %}</div>{% endif %}
+{% endwith %}

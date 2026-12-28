@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block title %}Crear cuenta | {{ company.name }}{% endblock %}
+{% block content %}<div class="wrap page"><form method="post" class="narrow stack">{% csrf_token %}<h1>Crear una cuenta</h1><p>Para comprar en la tienda y seguir tus equipos. ¿Ya sos cliente del taller? <a href="{% url 'home' %}#contacto">Pedinos la invitación</a> y tu cuenta incluirá el historial de tus equipos.</p><input type="hidden" name="next" value="{{ next }}">{% include "includes/fields.html" %}<button class="btn">Crear cuenta</button></form></div>{% endblock %}
