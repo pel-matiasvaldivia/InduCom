@@ -1,0 +1,7 @@
+{% extends "taller/base.html" %}{% block title %}Órdenes{% endblock %}{% block main %}
+<form class="search" action="{% url 'taller:orders' %}" role="search"><input type="search" name="q" placeholder="Orden, código, serie o cliente" aria-label="Buscar orden"><button class="btn alt">Buscar</button></form>
+<a class="btn big" href="{% url 'taller:intake' %}">Ingresar un equipo</a>
+<section><h1>Mis órdenes</h1>{% if mine %}{% include "taller/_orders.html" with orders=mine %}{% else %}<p class="empty">No tenés órdenes asignadas.</p>{% endif %}</section>
+{% if free %}<section><h2>Sin técnico asignado</h2>{% include "taller/_orders.html" with orders=free %}</section>{% endif %}
+{% if due %}<section><h2>Mantenimientos de esta semana</h2><ul class="plain jobs">{% for s in due %}<li><a href="{% url 'taller:equipment' s.equipment_id %}"><span class="row between"><strong>{{ s.equipment.name }}</strong><span class="badge {{ s.state|tone }}">{{ s.next_due|date:"d/m/Y" }}</span></span><span class="muted">{{ s.equipment.code }} · {{ s.equipment.customer }}</span><span class="small">{{ s.task.name }}</span></a></li>{% endfor %}</ul></section>{% endif %}
+<p><a href="{% url 'taller:orders' %}">Ver todas las órdenes abiertas</a></p><div data-precargar hidden></div>{% endblock %}

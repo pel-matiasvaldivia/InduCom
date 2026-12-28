@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import path, reverse
 from django.views.decorators.http import require_POST
 
-from apps.core.access import OFFICE, TEAM, team
+from apps.core.access import OFFICE, team
 
 
 @dataclass
@@ -25,7 +25,7 @@ class Section:
     search: tuple = ()
     filters: tuple = ()  # campos con choices
     related: tuple = ()
-    roles: tuple = TEAM
+    roles: tuple = OFFICE
     write_roles: tuple = OFFICE
     new_label: str = "Nuevo"
     detail: bool = False

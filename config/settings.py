@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.web",
     "apps.portal",
     "apps.panel",
+    "apps.taller",
 ]
 
 MIDDLEWARE = [

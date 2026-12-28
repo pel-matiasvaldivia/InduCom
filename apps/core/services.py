@@ -36,10 +36,8 @@ def queue_email(to, subject, body, url="", label="Ver detalle"):
     )
 
 
-def notify_team(title, body="", url="", roles=(User.Role.ADMIN, User.Role.SALES), extra_user=None):
-    users = set(User.objects.filter(is_active=True, role__in=roles))
-    if extra_user and extra_user.is_active:
-        users.add(extra_user)
+def notify_team(title, body="", url="", roles=(User.Role.ADMIN, User.Role.SALES)):
+    users = User.objects.filter(is_active=True, role__in=roles)
     Notification.objects.bulk_create(Notification(user=u, title=title[:160], body=body, url=url) for u in users)
 
 

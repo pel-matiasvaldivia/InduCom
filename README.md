@@ -18,6 +18,7 @@ docker compose up -d --build
 
 - Sitio y tienda: <http://localhost:8080>
 - Panel interno: <http://localhost:8080/panel/>
+- App del taller: <http://localhost:8080/taller/>
 - Portal del cliente: <http://localhost:8080/mi-cuenta/>
 
 Para probar con datos ficticios (sólo en una base vacía):
@@ -26,7 +27,7 @@ Para probar con datos ficticios (sólo en una base vacía):
 docker compose exec web python manage.py seed_demo --password "ElegiUnaClave"
 ```
 
-Crea los usuarios `ventas@demo.example`, `tecnico@demo.example` y `cliente@demo.example`.
+Crea los usuarios `ventas@demo.example`, `contable@demo.example`, `tecnico@demo.example` y `cliente@demo.example`.
 
 ## Qué incluye
 
@@ -43,10 +44,28 @@ Crea los usuarios `ventas@demo.example`, `tecnico@demo.example` y `cliente@demo.
 
 ### Roles
 
-- **Administración**: todo, incluidos usuarios, correos y datos de la empresa.
-- **Ventas**: clientes, presupuestos, pedidos, catálogo, y todo lo del taller.
-- **Técnico**: órdenes, equipos, planes, stock y envíos. No ve clientes, pedidos ni la gestión de presupuestos.
-- **Cliente**: sólo sus equipos, órdenes, presupuestos y pedidos.
+| Rol | Dónde trabaja | Qué puede hacer |
+| --- | --- | --- |
+| **Superadmin** | Panel y app del taller | Todo, incluidos usuarios, correos y datos de la empresa |
+| **Administrativo contable** | Panel | Facturación, cobros y pedidos. Consulta las órdenes de servicio sin modificarlas |
+| **Ventas** | Panel y app del taller | Clientes, presupuestos, pedidos, catálogo, stock, envíos y taller |
+| **Técnico** | Sólo la app del taller | Ingreso de equipos, órdenes, mantenimientos, fotos y repuestos usados. No ve importes |
+| **Cliente** | Portal | Sólo sus equipos, órdenes, presupuestos y pedidos |
+
+Los usuarios se crean en **Panel > Usuarios**. El sistema no permite quedarse sin un superadmin activo.
+
+### App del taller
+
+Está en `/taller/` y se instala en el teléfono: en Android, desde el menú con el nombre del usuario > **Instalar en este teléfono**; en iPhone, en Safari, **Compartir > Agregar a inicio**. Necesita el sitio publicado con HTTPS.
+
+- Escanea el QR del equipo con la cámara o lo busca por código, serie o cliente.
+- **Sin señal** se abren las órdenes propias y el ingreso de equipos; lo que se carga, con fotos, queda en el teléfono y se envía solo al volver la conexión. Hay que abrir la app para que envíe.
+- Si dos personas cambian el mismo texto, el segundo envío se rechaza con un aviso en lugar de pisar al primero.
+- El técnico no aprueba, presupuesta ni cancela: eso es de la oficina.
+
+### Facturación
+
+Reúne los pedidos y las órdenes de servicio listas o entregadas, con lo facturado, lo cobrado y el saldo. Las facturas y notas de crédito se emiten en ARCA y se **registran** acá, con su PDF si se quiere. La lista se descarga como planilla.
 
 ### Primeros pasos en el panel
 
@@ -122,7 +141,7 @@ docker compose exec -T web tar czf - -C /data . > archivos-$(date +%F).tar.gz
 
 ## No incluido
 
-- Factura electrónica de ARCA: los presupuestos y órdenes no son comprobantes fiscales.
+- Emisión de factura electrónica de ARCA: se registran las ya emitidas, pero el sistema no las genera.
 - Precios en dólares: el sistema trabaja sólo en pesos.
 - Mensajes automáticos por WhatsApp: los avisos van por correo y en la cuenta.
 

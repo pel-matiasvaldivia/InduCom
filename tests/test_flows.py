@@ -55,6 +55,7 @@ class Base(TestCase):
         cls.admin = User.objects.create_superuser("admin@demo.example", PASSWORD)
         cls.seller = User.objects.get(email="ventas@demo.example")
         cls.tech = User.objects.get(email="tecnico@demo.example")
+        cls.accountant = User.objects.get(email="contable@demo.example")
         cls.client_user = User.objects.get(email="cliente@demo.example")
         cls.customer = cls.client_user.customer
         cls.other = Customer.objects.create(name="Otro frigorífico", email="otro@demo.example")
@@ -282,8 +283,15 @@ class AccessTests(Base):
         self.assertEqual(ServiceOrder.objects.count(), before)
 
     def test_roles(self):
+        books = self.accountant
         cases = [(self.client_user, "panel:dashboard", 403), (self.tech, "panel:customer_list", 403),
-                 (self.tech, "panel:service_list", 200), (self.seller, "panel:user_list", 403),
+                 (self.tech, "panel:service_list", 403), (self.tech, "panel:product_list", 403),
+                 (self.tech, "panel:billing", 403), (self.tech, "taller:home", 200), (self.tech, "panel:dashboard", 302),
+                 (self.client_user, "taller:home", 403), (books, "taller:home", 403), (books, "panel:billing", 200),
+                 (books, "panel:service_list", 200), (books, "panel:order_list", 200), (books, "panel:payment_list", 200),
+                 (books, "panel:quote_list", 403), (books, "panel:customer_list", 403), (books, "panel:equipment_list", 403),
+                 (books, "panel:product_list", 403), (books, "panel:user_list", 403), (books, "panel:service_create", 403),
+                 (self.seller, "panel:user_list", 403),
                  (self.seller, "panel:quote_list", 200), (self.admin, "panel:user_list", 200)]
         for user, name, code in cases:
             self.client.force_login(user)
@@ -316,7 +324,7 @@ class AccessTests(Base):
         self.assertContains(response, "Demasiados intentos")
 
     def test_upload_type_is_checked(self):
-        self.client.force_login(self.tech)
+        self.client.force_login(self.seller)
         bad = SimpleUploadedFile("x.html", b"<script>", "text/html")
         self.act("panel:service_action", self.order.pk, accion="adjuntar", files=bad, stage="proceso")
         self.assertEqual(self.order.attachments.count(), 0)
@@ -333,7 +341,7 @@ class PanelTests(Base):
         Lead.objects.create(name="Ana", email="a@demo.example", message="Hola")
         import re
 
-        for user in (None, self.client_user, self.tech, self.seller, self.admin):
+        for user in (None, self.client_user, self.tech, self.accountant, self.seller, self.admin):
             self.client.logout()
             if user:
                 self.client.force_login(user)
@@ -376,7 +384,7 @@ class PanelTests(Base):
         self.assertEqual(self.saw.current_available(), 5)
 
     def test_equipment_and_order_from_panel(self):
-        self.client.force_login(self.tech)
+        self.client.force_login(self.seller)
         self.client.post(reverse("panel:equipment_create"), {
             "name": "Sierra usada", "kind": "herramienta", "condition": "nuevo", "customer": self.customer.pk,
             "serial_number": "Z9", "maintenance_plan": MaintenancePlan.objects.get().pk,

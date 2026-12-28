@@ -8,14 +8,21 @@ from django.shortcuts import redirect
 from .models import User
 from .services import BusinessError
 
-ADMIN, SALES, TECH = User.Role.ADMIN, User.Role.SALES, User.Role.TECH
-TEAM = (ADMIN, SALES, TECH)
+ADMIN, ACCOUNTING, SALES, TECH = User.Role.ADMIN, User.Role.ACCOUNTING, User.Role.SALES, User.Role.TECH
 OFFICE = (ADMIN, SALES)
+BILLING = (ADMIN, SALES, ACCOUNTING)
+WORKSHOP = (ADMIN, SALES, TECH)
+
+# El técnico no usa el panel: los avisos y el QR lo llevan a la pantalla equivalente de su aplicación
+TECH_SCREENS = {
+    "dashboard": "taller:home", "service_detail": "taller:order", "equipment_detail": "taller:equipment",
+    "maintenance": "taller:maintenance",
+}
 
 
 def team(*roles):
-    """Restringe una vista a roles internos. Administración siempre entra."""
-    allowed = set(roles or TEAM) | {ADMIN}
+    """Restringe una vista a roles internos: por defecto, la oficina. El superadmin siempre entra."""
+    allowed = set(roles or OFFICE) | {ADMIN}
 
     def decorator(view):
         @wraps(view)
@@ -23,6 +30,9 @@ def team(*roles):
             if not request.user.is_authenticated:
                 return redirect_to_login(request.get_full_path())
             if request.user.role not in allowed:
+                match = request.resolver_match
+                if request.user.role == TECH and match.namespace == "panel" and match.url_name in TECH_SCREENS:
+                    return redirect(TECH_SCREENS[match.url_name], **kwargs)
                 raise PermissionDenied
             return view(request, *args, **kwargs)
 

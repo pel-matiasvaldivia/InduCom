@@ -20,7 +20,7 @@ from django.views.decorators.http import require_POST
 from PIL import Image, ImageOps
 
 from apps.catalog.models import Brand, Category, Product
-from apps.core.access import customer_required, run
+from apps.core.access import BILLING, OFFICE, TECH, customer_required, run
 from apps.core.models import Lead
 from apps.core.pdf import pdf_response
 from apps.core.services import notify_team
@@ -283,7 +283,9 @@ def equipment_public(request, uid):
     user = request.user
     link = ""
     if user.is_authenticated:
-        if user.is_team:
+        if user.role == TECH:
+            return redirect("taller:equipment", equipment.pk)
+        if user.role in OFFICE:
             link = reverse("panel:equipment_detail", args=[equipment.pk])
         elif equipment.customer_id and user.customer_id == equipment.customer_id:
             link = reverse("portal_equipment_detail", args=[equipment.pk])
@@ -312,7 +314,7 @@ def quote_pdf(request, token):
     quote = get_object_or_404(
         Quote.objects.select_related("customer", "service_order__equipment").prefetch_related("lines"), token=token
     )
-    if quote.status == Quote.Status.DRAFT and not (request.user.is_authenticated and request.user.is_team):
+    if quote.status == Quote.Status.DRAFT and not (request.user.is_authenticated and request.user.role in OFFICE):
         raise Http404
     return pdf_response("pdf/quote.html", {"quote": quote}, quote.number)
 
@@ -348,7 +350,7 @@ def _visible_order(user, pk):
     orders = ServiceOrder.objects.select_related("equipment__brand", "customer", "technician").prefetch_related(
         "lines", "tasks"
     )
-    if not user.is_team:
+    if user.role not in BILLING:  # el técnico no ve importes: tiene la orden en su aplicación
         orders = orders.filter(customer_id=user.customer_id, customer__isnull=False)
     return get_object_or_404(orders, pk=pk)
 
@@ -378,5 +380,6 @@ def notifications_read(request):
 def notifications(request):
     page = Paginator(request.user.notifications.all(), 40).get_page(request.GET.get("page"))
     return render(request, "portal/notifications.html", {
-        "page": page, "base": "panel/base.html" if request.user.is_team else "portal/base.html",
+        "page": page, "base": "taller/base.html" if request.user.role == TECH
+        else "panel/base.html" if request.user.is_team else "portal/base.html",
     })

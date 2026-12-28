@@ -13,8 +13,8 @@ class LookupWidget(forms.Widget):
 
     template_name = "includes/lookup.html"
 
-    def __init__(self, source, attrs=None):
-        self.source = source
+    def __init__(self, source, attrs=None, route="panel:lookup"):
+        self.source, self.route = source, route
         self.choices = []
         super().__init__(attrs)
 
@@ -32,7 +32,7 @@ class LookupWidget(forms.Widget):
             except (TypeError, ValueError):
                 found = None
             label = str(found) if found else ""
-        context["widget"].update(label=label, url=reverse("panel:lookup", args=[self.source]))
+        context["widget"].update(label=label, url=reverse(self.route, args=[self.source]))
         return context
 
 

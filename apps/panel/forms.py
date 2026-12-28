@@ -5,12 +5,13 @@ from django.contrib.auth.password_validation import validate_password
 from django.forms import inlineformset_factory
 
 from apps.catalog.models import Brand, Category, Product, StockMovement
+from apps.core.access import OFFICE, WORKSHOP
 from apps.core.forms import LookupWidget, MultipleFileField, StyledMixin
 from apps.core.models import Company, Lead, User, Vat
 from apps.core.uploads import validate_document, validate_image
 from apps.customers.models import Contact, Customer, Site
 from apps.equipment.models import Equipment, MaintenancePlan, PlanTask
-from apps.sales.models import OrderLine, Payment
+from apps.sales.models import Invoice, OrderLine, Payment
 from apps.shipping.models import Carrier, Shipment
 from apps.workshop.models import Attachment, Quote, QuoteLine, ServiceLine, ServiceOrder
 
@@ -49,7 +50,7 @@ class CustomerForm(ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["seller"].queryset = User.objects.filter(is_active=True).exclude(role=User.Role.CUSTOMER)
+        self.fields["seller"].queryset = User.objects.filter(is_active=True, role__in=OFFICE)
 
 
 class ContactForm(ModelForm):
@@ -198,7 +199,7 @@ class NoteForm(forms.Form):
 class TechnicianMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["technician"].queryset = User.objects.filter(is_active=True).exclude(role=User.Role.CUSTOMER)
+        self.fields["technician"].queryset = User.objects.filter(is_active=True, role__in=WORKSHOP)
 
 
 class ServiceCreateForm(TechnicianMixin, ModelForm):
@@ -257,6 +258,17 @@ class PaymentForm(ModelForm):
         super().__init__(*args, **kwargs)
         # Los de Mercado Pago se registran solos; cargarlos a mano los duplicaría
         self.fields["method"].choices = [c for c in Payment.Method.choices if c[0] != Payment.Method.ONLINE]
+
+
+class InvoiceForm(ModelForm):
+    class Meta:
+        model = Invoice
+        fields = ["kind", "number", "issued_on", "amount", "file"]
+
+
+class DateRangeForm(StyledMixin, forms.Form):
+    desde = forms.DateField(label="Desde", required=False)
+    hasta = forms.DateField(label="Hasta", required=False)
 
 
 class QuoteForm(ModelForm):
@@ -351,6 +363,11 @@ class UserForm(ModelForm):
         model = User
         fields = ["email", "first_name", "last_name", "phone", "role", "customer", "is_active"]
         widgets = {"customer": LookupWidget("clientes")}
+        help_texts = {
+            "role": "Superadmin: todo. Administrativo contable: facturación, cobros y consulta de órdenes. "
+            "Ventas: clientes, presupuestos, pedidos y taller. Técnico: sólo la aplicación del taller.",
+            "customer": "Sólo para usuarios con rol Cliente.",
+        }
 
     def clean_email(self):
         return self.cleaned_data["email"].lower()
@@ -362,6 +379,11 @@ class UserForm(ModelForm):
             self.add_error("customer", "Un usuario cliente debe estar asociado a un cliente.")
         if not is_customer:
             data["customer"] = None
+        admin = User.Role.ADMIN
+        stays = data.get("role") == admin and data.get("is_active")
+        if self.instance.pk and not stays and User.objects.filter(pk=self.instance.pk, role=admin).exists():
+            if not User.objects.filter(role=admin, is_active=True).exclude(pk=self.instance.pk).exists():
+                self.add_error("role", "Es el único superadmin activo: designá otro antes de cambiarlo.")
         if data.get("password"):
             try:
                 validate_password(data["password"], self.instance)

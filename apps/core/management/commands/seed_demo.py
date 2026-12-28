@@ -61,6 +61,8 @@ class Command(BaseCommand):
         seller = User.objects.create_user("ventas@demo.example", password, first_name="Vera", last_name="Demo", role=User.Role.SALES)
         tech = User.objects.create_user("tecnico@demo.example", password, first_name="Tomás", last_name="Demo", role=User.Role.TECH)
 
+        User.objects.create_user("contable@demo.example", password, first_name="Carla", last_name="Demo", role=User.Role.ACCOUNTING)
+
         categories = {
             name: Category.objects.create(name=name, description=text, icon=icon, position=i)
             for i, (name, text, icon) in enumerate(CATEGORIES)
@@ -145,4 +147,4 @@ class Command(BaseCommand):
         workshop.create_order(ServiceOrder(
             equipment=owned[1], reported_issue="Vibra al arrancar.", kind=ServiceOrder.Kind.REPAIR,
         ), status=ServiceOrder.Status.REQUESTED)
-        self.stdout.write("Demostración cargada. Usuarios: ventas@, tecnico@ y cliente@demo.example")
+        self.stdout.write("Demostración cargada. Usuarios: ventas@, contable@, tecnico@ y cliente@demo.example")

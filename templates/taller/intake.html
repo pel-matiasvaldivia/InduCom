@@ -1,0 +1,7 @@
+{% extends "taller/base.html" %}{% block title %}Ingresar equipo{% endblock %}{% block main %}<h1>Ingresar un equipo</h1>
+<form method="post" enctype="multipart/form-data" class="intake" data-envio="Ingreso de equipo">{% csrf_token %}<div data-errores>{% for e in form.non_field_errors %}<p class="msg error">{{ e }}</p>{% endfor %}</div>
+<div class="card">{% include "includes/field.html" with field=form.registered %}
+<div class="known fields">{% include "includes/field.html" with field=form.equipment %}<button type="button" class="btn alt" data-scan="elegir">Escanear el QR</button></div>
+<div class="new fields">{% for field in form.new_fields %}{% include "includes/field.html" %}{% endfor %}</div></div>
+<div class="card"><h2>Orden de servicio</h2><div class="fields">{% for field in form.service_fields %}{% include "includes/field.html" %}{% endfor %}</div></div>
+<button class="btn big">Registrar ingreso</button></form>{% endblock %}

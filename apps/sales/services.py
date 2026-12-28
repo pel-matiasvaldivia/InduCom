@@ -2,12 +2,13 @@ import calendar
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
 from apps.catalog.models import StockMovement
 from apps.catalog.services import move_stock
-from apps.core.models import Company
+from apps.core.models import Company, User
 from apps.core.services import BusinessError, notify_customer, notify_team
 from apps.core.templatetags.fmt import money
 from apps.equipment.models import Equipment, EquipmentEvent
@@ -248,6 +249,40 @@ def register_online_payment(target, external_id, collected):
     notify_team(
         title, f"{target.customer} · Mercado Pago {external_id} · {money(change)}\nSaldo: {money(fresh.balance)}",
         reverse("panel:order_detail" if is_order else "panel:service_detail", args=[target.pk]),
+        roles=(User.Role.ADMIN, User.Role.SALES, User.Role.ACCOUNTING),
     )
     if is_order and target.status == S.PENDING and fresh.balance <= 0:
         set_status(target, S.CONFIRMED)
+
+
+@transaction.atomic
+def register_invoice(target, invoice, user):
+    target = type(target).objects.select_for_update().get(pk=target.pk)
+    if invoice.is_credit:
+        if invoice.amount > target.invoiced:
+            raise BusinessError(f"La nota de crédito supera lo facturado ({money(target.invoiced)}).")
+    elif target.status in ("cancelado", "cancelada"):
+        raise BusinessError("No se puede facturar un documento cancelado.")
+    elif invoice.amount > target.uninvoiced:
+        raise BusinessError(f"El importe supera lo pendiente de facturar ({money(target.uninvoiced)}).")
+    invoice.user = user
+    if isinstance(target, ServiceOrder):
+        invoice.service_order = target
+    else:
+        invoice.order = target
+    invoice.save()
+
+
+def billable_documents(term=""):
+    """Pedidos y órdenes de clientes que generan un cobro, del más nuevo al más viejo."""
+    orders = Order.objects.exclude(status=S.CANCELLED)
+    services = ServiceOrder.objects.filter(
+        customer__isnull=False, status__in=[ServiceOrder.Status.READY, ServiceOrder.Status.DELIVERED]
+    )
+    documents = []
+    for qs in (orders, services):
+        if term:
+            qs = qs.filter(Q(number__icontains=term) | Q(customer__name__icontains=term)
+                           | Q(customer__cuit__icontains=term) | Q(invoices__number__icontains=term)).distinct()
+        documents += qs.select_related("customer").prefetch_related("lines", "payments", "invoices")
+    return sorted((d for d in documents if d.total), key=lambda d: d.created_at, reverse=True)

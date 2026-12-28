@@ -39,3 +39,5 @@ details.more summary{cursor:pointer;font-weight:600;color:var(--brand-dark);padd
   .side-toggle{display:inline-flex}.bar{padding:10px 16px;flex-wrap:wrap}.bar form.find{order:3;flex-basis:100%;max-width:none}.main{padding:18px 16px 60px}
   .board{grid-template-columns:repeat(2,1fr)}.line-row .field,.line-row .field[data-f]{grid-column:1/-1}.line-row .line-total{grid-column:1/-1;text-align:left}
 }
+.facts dd.big{font:700 1.7rem/1.1 var(--display);color:var(--ink)}
+.filters .btn,.filters input:not([type=checkbox],[type=radio],[type=hidden],[type=file]),.filters select{min-height:42px;height:42px}

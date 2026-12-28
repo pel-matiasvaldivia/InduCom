@@ -5,7 +5,7 @@ from django.db import models
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.core.models import Line, Numbered, TotalsMixin
+from apps.core.models import BillableMixin, Line, Numbered, TotalsMixin
 from apps.core.uploads import validate_document
 
 
@@ -13,7 +13,7 @@ def private_storage():
     return storages["private"]
 
 
-class ServiceOrder(TotalsMixin, Numbered):
+class ServiceOrder(BillableMixin, TotalsMixin, Numbered):
     PREFIX = "OS"
 
     class Kind(models.TextChoices):
@@ -78,14 +78,6 @@ class ServiceOrder(TotalsMixin, Numbered):
     @property
     def is_late(self):
         return bool(self.promised_for and not self.is_closed and self.promised_for < timezone.localdate())
-
-    @property
-    def paid(self):
-        return sum((p.amount for p in self.payments.all()), 0)
-
-    @property
-    def balance(self):
-        return self.total - self.paid
 
     @property
     def can_pay_online(self):

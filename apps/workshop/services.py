@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from apps.catalog.models import StockMovement
 from apps.catalog.services import move_stock
-from apps.core.models import Company, User
+from apps.core.models import Company, Notification, User
 from apps.core.services import BusinessError, notify_customer, notify_team
 from apps.equipment.models import Equipment, EquipmentEvent
 from apps.equipment.services import add_event, complete_task
@@ -86,6 +86,23 @@ def create_order(order, user=None, status=S.RECEIVED):
     else:
         _tell_customer(order)
     return order
+
+
+@transaction.atomic
+def receive_equipment(order, user):
+    """Ingreso al taller. Si el cliente ya había pedido el service, continúa esa orden."""
+    equipment = Equipment.objects.select_for_update().get(pk=order.equipment.pk)
+    current = equipment.service_orders.exclude(status__in=ServiceOrder.CLOSED).order_by("id").first()
+    if current is None:
+        return create_order(order, user)
+    if current.status != S.REQUESTED:
+        raise BusinessError(f"El equipo ya tiene la orden {current.number} abierta. Seguí el trabajo en esa orden.")
+    if order.reported_issue.strip() != current.reported_issue.strip():
+        current.reported_issue += f"\n\nAl ingreso: {order.reported_issue}"
+    current.accessories = order.accessories or current.accessories
+    current.priority, current.technician = order.priority, current.technician or order.technician
+    current.save()
+    return change_status(current, S.RECEIVED, user)
 
 
 def _tell_customer(order, note=""):
@@ -198,8 +215,13 @@ def answer_quote(quote, approve, name, note=""):
     notify_team(
         f"Presupuesto {quote.number} {word}", f"{quote.customer} · respondió {name}\n{note}".strip(),
         reverse("panel:quote_detail", args=[quote.pk]),
-        roles=(User.Role.ADMIN, User.Role.SALES), extra_user=order.technician if order else None,
     )
+    tech = order.technician if order else None
+    if tech and tech.is_active and tech.role == User.Role.TECH:  # sin importes: no accede al presupuesto
+        Notification.objects.create(
+            user=tech, title=f"{order.number}: el cliente {'aprobó' if approve else 'rechazó'} el presupuesto",
+            body=str(order.equipment), url=panel_url(order),
+        )
     return quote
 
 

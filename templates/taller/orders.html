@@ -1,0 +1,3 @@
+{% extends "taller/base.html" %}{% block title %}Órdenes{% endblock %}{% block main %}
+<form class="search" role="search"><input type="search" name="q" value="{{ term }}" placeholder="Orden, código, serie o cliente" aria-label="Buscar orden"><button class="btn alt">Buscar</button></form>
+<h1>{% if term %}Resultados para «{{ term }}»{% else %}Órdenes abiertas{% endif %}</h1>{% if orders %}{% include "taller/_orders.html" %}{% else %}<p class="empty">No encontramos órdenes.</p>{% endif %}{% endblock %}

@@ -1,0 +1,23 @@
+{% load static %}<!doctype html>
+<html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<title>{% block title %}Taller{% endblock %} | {{ company.name }}</title>
+<link rel="manifest" href="{% url 'taller:manifest' %}"><meta name="theme-color" content="#13262e">
+<link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml"><link rel="apple-touch-icon" href="{% static 'img/taller-180.png' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}"><link rel="stylesheet" href="{% static 'css/taller.css' %}"></head>
+<body data-user="{{ user.pk|default:'' }}" data-sw="{% url 'taller:sw' %}" data-datos="{% url 'taller:data' %}" data-jsqr="{% static 'js/jsQR.js' %}">
+<a class="skip" href="#contenido">Ir al contenido</a>
+<header class="top"><a class="logo" href="{% url 'taller:home' %}"><i></i>Taller</a>
+<a class="bell" href="{% url 'notifications' %}">Avisos{% if unread_count %}<b>{{ unread_count }}</b>{% endif %}</a>
+<details class="menu"><summary>{{ user.first_name|default:"Menú" }}</summary><div>
+{% if user.is_authenticated and user.role != "tecnico" %}<a href="{% url 'panel:dashboard' %}">Ir al panel</a>{% endif %}<button type="button" data-instalar hidden>Instalar en este teléfono</button>
+<a href="{% url 'password_change' %}">Cambiar contraseña</a><form method="post" action="{% url 'logout' %}" data-salir>{% csrf_token %}<button>Salir</button></form></div></details></header>
+<div class="net" data-net role="status" hidden></div>
+<main id="contenido">{% include "includes/messages.html" %}{% block main %}{% endblock %}</main>
+<nav class="tabs" aria-label="Principal">{% with v=request.resolver_match.url_name %}
+<a href="{% url 'taller:home' %}"{% if v == "home" or v == "order" or v == "orders" %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M5 4h14v17H5zM9 4V2h6v2M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>Órdenes</a>
+<a href="{% url 'taller:intake' %}"{% if v == "intake" %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M12 3v11M7.5 10 12 14.5 16.5 10M4 15v5h16v-5"/></svg>Ingresar</a>
+<button type="button" data-scan="abrir"><svg viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 13v3"/></svg>Escanear</button>
+<a href="{% url 'taller:maintenance' %}"{% if v == "maintenance" %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Mantenim.</a>{% endwith %}</nav>
+<dialog class="scan" data-scanner><video playsinline muted></video><p>Apuntá al QR de la etiqueta</p><button type="button" class="btn alt" data-cerrar>Cerrar</button></dialog>
+<dialog class="queue" data-cola><h2>Envíos pendientes</h2><div data-lista></div><div class="row"><button type="button" class="btn" data-reintentar>Enviar ahora</button><button type="button" class="btn alt" data-cerrar>Cerrar</button></div></dialog>
+<script src="{% static 'js/app.js' %}" defer></script><script src="{% static 'js/taller.js' %}" defer></script></body></html>

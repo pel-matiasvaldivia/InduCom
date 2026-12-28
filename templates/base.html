@@ -15,7 +15,7 @@
 <nav id="menu" aria-label="Principal">
 <a href="{% url 'shop' %}">Tienda</a><a href="{% url 'home' %}#taller">Taller</a><a href="{% url 'home' %}#trazabilidad">Trazabilidad</a><a href="{% url 'home' %}#contacto">Contacto</a>
 <a href="{% url 'cart' %}">Carrito{% if cart_count %}<span class="count">{{ cart_count }}</span>{% endif %}</a>
-{% if user.is_authenticated %}{% if user.is_team %}<a href="{% url 'panel:dashboard' %}">Panel</a>{% else %}<a href="{% url 'portal_home' %}">Mi cuenta{% if unread_count %}<span class="count">{{ unread_count }}</span>{% endif %}</a>{% endif %}
+{% if user.is_authenticated %}{% if user.is_team %}<a href="{% url 'panel:dashboard' %}">{% if user.role == "tecnico" %}App del taller{% else %}Panel{% endif %}</a>{% else %}<a href="{% url 'portal_home' %}">Mi cuenta{% if unread_count %}<span class="count">{{ unread_count }}</span>{% endif %}</a>{% endif %}
 <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Salir</button></form>{% else %}<a href="{% url 'login' %}">Ingresar</a>{% endif %}
 </nav></div></header>
 {% block subnav %}{% endblock %}

@@ -25,10 +25,12 @@ def panel_nav(request):
     from apps.panel.sections import NAV
 
     current = match.url_name.rsplit("_", 1)[0]
+    if current == "invoice":
+        current = "billing"
     groups = []
     for title, items in NAV:
         links = [
-            (reverse(f"panel:{key}" if key in ("maintenance", "company") else f"panel:{key}_list"), label, key == current)
+            (reverse(f"panel:{key}" if key in ("maintenance", "company", "billing") else f"panel:{key}_list"), label, key == current)
             for key, label, roles in items if request.user.is_authenticated and request.user.role in roles
         ]
         if links:

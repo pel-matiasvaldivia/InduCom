@@ -30,7 +30,8 @@ class UserManager(BaseUserManager):
 
 class User(AbstractUser):
     class Role(models.TextChoices):
-        ADMIN = "admin", "Administración"
+        ADMIN = "admin", "Superadmin"
+        ACCOUNTING = "contable", "Administrativo contable"
         SALES = "ventas", "Ventas"
         TECH = "tecnico", "Técnico"
         CUSTOMER = "cliente", "Cliente"
@@ -177,6 +178,26 @@ class TotalsMixin:
         return self.net_total + self.vat_total
 
 
+class BillableMixin:
+    """Requiere `total` y los related_name `payments` e `invoices`."""
+
+    @property
+    def paid(self):
+        return sum((p.amount for p in self.payments.all()), Decimal(0))
+
+    @property
+    def balance(self):
+        return self.total - self.paid
+
+    @property
+    def invoiced(self):
+        return sum((i.signed_amount for i in self.invoices.all()), Decimal(0))
+
+    @property
+    def uninvoiced(self):
+        return self.total - self.invoiced
+
+
 class Notification(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="notifications")
     title = models.CharField(max_length=160)
@@ -227,6 +248,16 @@ class OutboundEmail(models.Model):
 class JobRun(models.Model):
     name = models.CharField(max_length=60, primary_key=True)
     last_date = models.DateField()
+
+
+class Submission(models.Model):
+    """Envío ya procesado de la aplicación del taller. Evita duplicar cuando la
+    señal se corta después de guardar y el teléfono vuelve a mandar lo mismo."""
+
+    key = models.UUIDField(primary_key=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    url = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
 
 
 class Lead(models.Model):

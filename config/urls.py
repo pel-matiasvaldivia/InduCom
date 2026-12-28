@@ -53,6 +53,7 @@ urlpatterns = [
     path("mi-cuenta/pedidos/<int:pk>/", portal.order_detail, name="portal_order_detail"),
     path("mi-cuenta/datos/", portal.profile, name="portal_profile"),
     path("panel/", include("apps.panel.urls")),
+    path("taller/", include("apps.taller.urls")),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,0 +1,3 @@
+{% extends "taller/base.html" %}{% block title %}Mantenimientos{% endblock %}{% block main %}<h1>Mantenimientos</h1>
+{% if late %}<section><h2>Vencidos</h2>{% include "taller/_due.html" with groups=late %}</section>{% endif %}
+<section><h2>Próximos 60 días</h2>{% if next %}{% include "taller/_due.html" with groups=next %}{% else %}<p class="empty">Nada por vencer.</p>{% endif %}</section>{% endblock %}
